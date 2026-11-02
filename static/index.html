@@ -115,6 +115,22 @@
     #transitBar.tr-stacked #trSlider { flex:none; width:100%; margin:0; }
     #transitBar.tr-stacked .tr-scrub { flex:none; flex-direction:column; align-items:stretch; }
     #transitBar.tr-stacked .tr-steps .tb-btn { flex:1; }
+    /* Time + Date wrapper: no box of its own unless the tweak below uses it. */
+    #transitBar .tr-dt { display:contents; }
+    /* Interface Tweaks > Transit Control date/time on one line (mobile): when
+       the bar is stacked under Dasha Periods on a touch device, Time and Date
+       share one row, smaller and without the picker icons (tapping the field
+       opens the phone's picker anyway). No effect with a mouse. */
+    @media (pointer: coarse) {
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt { display:flex; gap:0.2rem; }
+      body.tw-tr-dt-compact #transitBar.tr-stacked #trTime,
+      body.tw-tr-dt-compact #transitBar.tr-stacked #trDate { flex:1 1 0; width:auto; min-width:0; padding:0.25rem 0.1rem; font-size:0.68rem; letter-spacing:-0.03em; text-align:center; }
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-calendar-picker-indicator { display:none; }
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit,
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-fields-wrapper { padding:0; }
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-text { padding:0; }
+    }
+    @media not (pointer: coarse) { #twTrDtCompactRow { display:none; } }
     #chart { display:block; width:min(88vw,88vh); height:auto; }
 
     /* ── Main row (chart + dasha panel) ── */
@@ -744,8 +760,10 @@
     <div id="transitBar">
       <div class="tr-row">
         <button class="tb-btn" id="trNowBtn" onclick="setTransitToNow()" title="Set the transit to the current date &amp; time">Now</button>
-        <input type="time" id="trTime" step="1" title="Transit time" onchange="trTimeChanged()">
-        <input type="date" id="trDate" title="Transit date" onchange="trDateChanged()">
+        <span class="tr-dt">
+          <input type="time" id="trTime" step="1" title="Transit time" onchange="trTimeChanged()">
+          <input type="date" id="trDate" title="Transit date" onchange="trDateChanged()">
+        </span>
         <span class="tr-scrub">
           <input type="range" id="trSlider" min="-10" max="10" step="1" value="0"
                  title="Drag right to move the transit forward, left to move it back, in units of the list alongside. Springs back to centre on release, so it can be dragged again without limit."
@@ -889,6 +907,7 @@
         <label class="stg-check"><input type="checkbox" id="chkTwDashaSlashWhite"> Dasha Periods slash white</label>
         <label class="stg-check"><input type="checkbox" id="chkTwRashiNakWhite"> Rashi Data text white (degrees, signs, Nakshatra, Sunrise)</label>
         <label class="stg-check"><input type="checkbox" id="chkTwTransitNoSpace"> Transit View text: remove all spaces</label>
+        <label class="stg-check" id="twTrDtCompactRow"><input type="checkbox" id="chkTwTrDtCompact"> Transit Control date/time on one line (mobile)</label>
       </div>
       <div class="tw-group">
         <span class="tw-group-title">Dialogs</span>
@@ -2131,6 +2150,8 @@
       { chk: 'chkTwDashaSlashWhite', key: 'jyotish_tw_dasha_slash_white', cls: 'tw-dasha-slash-white' },
       { chk: 'chkTwRashiNakWhite', key: 'jyotish_tw_rashi_nak_white', cls: 'tw-rashi-nak-white' },
       { chk: 'chkTwTransitNoSpace', key: 'jyotish_tw_transit_nospace', cls: 'tw-transit-nospace', repaint: true },
+      // Changes the transit bar's height under Dasha Periods, so the panel is re-sized.
+      { chk: 'chkTwTrDtCompact', key: 'jyotish_tw_tr_dt_compact', cls: 'tw-tr-dt-compact', repaint: true },
       { chk: 'chkTwLinesWhite', key: 'jyotish_tw_lines_white', cls: 'tw-lines-white' },
       { chk: 'chkTwLinesBold',  key: 'jyotish_tw_lines_bold',  cls: 'tw-lines-bold' },
     ];
