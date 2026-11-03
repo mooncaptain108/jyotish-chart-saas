@@ -22,7 +22,7 @@ Don't like how something looks? Small text, faint lines or the colours hard to r
 - **Dasha Periods slash white** &mdash; the slash between Maha and Antar dasha planets.
 - **Rashi Data text white** &mdash; the Sunrise line and the degree, sign and Nakshatra columns.
 - **Transit View text: remove all spaces** &mdash; squeezes the planet text in the Transits view so it fits small houses.
-- **Transit Control date/time on one line (mobile)** &mdash; phones and tablets only, and only with Settings &gt; Transit Control Position set to Below Dasha Periods Chart: the transit time and date sit side by side, smaller, on one line instead of two, leaving more room for Dasha Periods. Tap either one to open the phone's picker. Not shown on computers.
+- **Transit Control compressed view (mobile)** &mdash; phones and tablets only, and only with Settings &gt; Transit Control Position set to Below Dasha Periods Chart: the transit controls take fewer lines, leaving more room for Dasha Periods. Time and date sit side by side, smaller, on one line (tap either one to open the phone's picker), and so do the time unit (Day, Hour&hellip;) and the location, with the unit kept narrow so the location name has the room. Not shown on computers.
 
 **Dialogs**
 - **Analysis bold** &mdash; every line of the Analysis popover in bold.
