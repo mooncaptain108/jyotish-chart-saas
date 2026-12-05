@@ -2784,6 +2784,13 @@
                         dst: document.getElementById('nDst').checked };
           const editId = document.getElementById('nEditId').value;
           const idx = editId ? charts.findIndex(c => c.id === editId) : charts.findIndex(c => c.name === name);
+          // Editing with no atlas pick at the same coordinates: keep the
+          // chart's existing location name rather than blanking it.
+          if (editId && idx >= 0 && !rec.locationName && charts[idx].locationName
+              && rec.lat === parseFloat(charts[idx].lat).toFixed(4)
+              && rec.lon === parseFloat(charts[idx].lon).toFixed(4)) {
+            rec.locationName = charts[idx].locationName;
+          }
           if (idx >= 0) { rec.id = charts[idx].id; charts[idx] = rec; } else { rec.id = genChartId(); charts.push(rec); }
           charts.sort((a,b) => a.name.localeCompare(b.name));
           setCharts(charts);
@@ -2939,7 +2946,8 @@
       document.getElementById('nTz').value    = c.tz;
       document.getElementById('nDate').value  = c.date;
       document.getElementById('nTime').value  = c.time;
-      document.getElementById('nAtlas').value = c.locationName || '';
+      const locName = String(c.locationName || '').trim();
+      document.getElementById('nAtlas').value = locName;
       document.getElementById('newErrMsg').textContent = '';
       document.getElementById('dlgNewTitle').textContent = 'Edit Chart';
       document.getElementById('nTzOverride').checked = c.tzOverride || false;
@@ -2947,6 +2955,35 @@
       document.getElementById('nTzWarn').style.display = c.date && c.date < '1966-01-01' ? '' : 'none';
       newUpdateTz();
       document.getElementById('dlgNew').showModal();
+      if (locName && !getAtlas()[locName]) repairEditChartLocation(c);
+    }
+
+    // A chart whose locationName has no atlas entry (atlas entry deleted, or
+    // charts imported before Import built the atlas) would open in Edit with
+    // a blank Pick Location -- and Submit would then save locationName ''.
+    // Re-create the entry from the chart's own lat/lon/tz, the same way
+    // Import does (tz-lookup for tzName; may reuse an entry within ~2 km),
+    // point the saved chart at it, and select it if the user hasn't already
+    // picked something else in the meantime.
+    async function repairEditChartLocation(c) {
+      const copy = { ...c };
+      const atlas = getAtlas();
+      try { await addImportedLocationsToAtlas([copy], atlas); }
+      catch (err) { console.warn('[edit] atlas repair failed:', err); return; }
+      const name = String(copy.locationName || '').trim();
+      if (!name || !atlas[name]) return;
+      setAtlas(atlas);
+      const charts = getCharts();
+      const idx = charts.findIndex(ch => ch.id === c.id);
+      if (idx >= 0 && charts[idx].locationName !== name) { charts[idx].locationName = name; setCharts(charts); }
+      rebuildAtlasList();
+      const sel = document.getElementById('nAtlas');
+      const prev = sel.value;
+      rebuildNewAtlasSelect();
+      const stillEditing = document.getElementById('dlgNew').open
+                        && document.getElementById('nEditId').value === c.id;
+      if (stillEditing && !prev) { sel.value = name; newUpdateTz(); }
+      else sel.value = prev;
     }
 
     // ═══════════════════════════════════════════════════
