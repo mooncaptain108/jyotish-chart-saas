@@ -1,0 +1,24 @@
+#!/bin/bash
+# Build the Docker image, tagged with the version in .image-version and latest.
+#   ./bld            rebuild the current version
+#   ./bld bump       add 1 to the last number (0.1.2 -> 0.1.3), then build
+#   ./bld 0.2.0      set the version to 0.2.0, then build
+# ./psh pushes whatever version this last built.
+set -e
+cd "$(dirname "$0")"
+REPO=mooncaptain/jyotishquery
+VER=$(cat .image-version)
+case "$1" in
+  "")   ;;
+  bump) VER="${VER%.*}.$(( ${VER##*.} + 1 ))" ;;
+  *)    [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "usage: ./bld [bump | X.Y.Z]" >&2; exit 1; }
+        VER="$1" ;;
+esac
+echo "$VER" > .image-version
+echo "Building $REPO:$VER (and latest)"
+# Baked into the image as APP_VERSION / GIT_SHA for /api/v1/version (shown in
+# Help > About, Settings and Help > Report Errors). "-dirty" marks a build
+# made with uncommitted changes to tracked files.
+SHA=$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- || echo -dirty)
+docker build --build-arg APP_VERSION="$VER" --build-arg GIT_SHA="$SHA" \
+  -t "$REPO:$VER" -t "$REPO:latest" .
