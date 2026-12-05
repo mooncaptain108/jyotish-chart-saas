@@ -3,8 +3,9 @@ FROM python:3.11-slim AS builder
 ENV PATH="/opt/venv/bin:$PATH"
 RUN python -m venv /opt/venv
 WORKDIR /build
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+# Exact versions (requirements.lock), so the image matches the dev venv.
+COPY requirements.lock .
+RUN pip install -r requirements.lock
 
 # depending on .dockerignore
 COPY . .

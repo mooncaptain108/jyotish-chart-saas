@@ -1,0 +1,9 @@
+# Dev venv only (not installed in the Docker image): the locked runtime
+# packages plus the test tools, also pinned.
+#   venv/bin/pip install -r requirements-dev.txt
+-r requirements.lock
+iniconfig==2.3.1
+pluggy==1.7.0
+Pygments==2.21.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
