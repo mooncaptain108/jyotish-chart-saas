@@ -16,7 +16,6 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /build/calculations ./calculations
 COPY --from=builder /build/constants ./constants
 COPY --from=builder /build/ephemeris ./ephemeris
-COPY --from=builder /build/include ./include
 COPY --from=builder /build/models   ./models
 COPY --from=builder /build/routers ./routers
 COPY --from=builder /build/services ./services
