@@ -27,6 +27,11 @@ COPY --from=builder /build/activity.py .
 
 ENV PATH="/opt/venv/bin:$PATH"
 
+# Set by ./bld. Kept late so a new version only rebuilds the layers below.
+ARG APP_VERSION=dev
+ARG GIT_SHA=
+ENV APP_VERSION=$APP_VERSION GIT_SHA=$GIT_SHA
+
 EXPOSE 8000
 RUN mkdir -p /app/data
 # Use a JSON array to ensure correct execution

@@ -224,6 +224,10 @@
     .stg-check { display:flex; align-items:center; gap:0.55rem; color:#c0c0d0; font-size:0.88rem; cursor:pointer; user-select:none; }
     .stg-check input[type=checkbox] { cursor:pointer; accent-color:#c9a84c; width:14px; height:14px; }
     .stg-select { display:flex; flex-direction:column; gap:0.3rem; color:#c0c0d0; font-size:0.88rem; }
+    /* Build version line (fillAppVersion): Settings, About, Report Errors */
+    .app-version { color:#8a8aa0; font-size:0.78rem; margin:0; }
+    .app-version:empty { display:none; }
+    .stg-body .app-version { margin-top:auto; padding-top:0.5rem; }
 
     /* ── Dialogs (shared) ── */
     dialog { background:#1e2a48; border:1px solid #1a4a80; border-radius:8px; color:#e0e0e0; padding:0; min-width:440px; max-width:92vw; box-shadow:0 8px 32px rgba(0,0,0,0.7); }
@@ -406,6 +410,7 @@
     body.light .stg-hdr-title { color: #7a5808; }
     body.light .stg-check { color: #2a2a3e; }
     body.light .stg-select { color: #2a2a3e; }
+    body.light .app-version { color: #6a6a7e; }
     body.light .stg-check input[type=checkbox] { accent-color: #7a5808; }
     body.light .stg-divider { border-top-color: #c0a870; }
     body.light dialog { background: #f5f0e4; border-color: #a09060; color: #222240; }
@@ -873,6 +878,7 @@
           <option value="dasha">Below Dasha Periods Chart</option>
         </select>
       </label>
+      <p class="app-version" id="stgVersion"></p>
 
     </div>
   </div>
@@ -947,6 +953,7 @@
       <div id="aboutContent" class="md-content"></div>
     </div>
     <div class="dlg-footer">
+      <p class="app-version" id="aboutVersion" style="margin-right:auto;align-self:center;"></p>
       <button class="btn-sec" onclick="closeAbout()">Close</button>
     </div>
   </dialog>
@@ -1073,6 +1080,7 @@
     </div>
     <div class="dlg-body dlg-body-md" style="line-height:1.6;font-size:0.92rem;max-height:65vh;overflow-y:auto;">
       <div id="helpReportErrorsContent" class="md-content"></div>
+      <p class="app-version" id="reportErrorsVersion" data-prefix="Please include this in your report: "></p>
     </div>
     <div class="dlg-footer">
       <button class="btn-sec" onclick="document.getElementById('dlgHelpReportErrors').close()">Close</button>
@@ -2081,6 +2089,26 @@
     function closeAbout() {
       document.getElementById('dlgAbout').close();
     }
+    // Build version from /api/v1/version (image version + git commit, baked in
+    // by ./bld; the dev server reports .image-version + HEAD, marked "dev").
+    // Plain fetch, not apiFetch: the offline engine has no build to report,
+    // so offline the lines simply stay hidden (.app-version:empty).
+    function fillAppVersion() {
+      fetch(API_BASE + '/api/v1/version')
+        .then(r => r.ok ? r.json() : null)
+        .then(v => {
+          if (!v || !v.version) return;
+          let text = 'Version ' + v.version;
+          if (v.commit) text += ' (build ' + v.commit + ')';
+          if (v.source === 'dev') text += ' \u2014 dev server';
+          document.querySelectorAll('.app-version').forEach(el => {
+            el.textContent = (el.dataset.prefix || '') + text;
+          });
+        })
+        .catch(() => {});
+    }
+    fillAppVersion();
+
     if (localStorage.getItem(WELCOME_KEY) !== '1') {
       openWelcome();
     }
