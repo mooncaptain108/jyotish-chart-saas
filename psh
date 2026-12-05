@@ -1,0 +1,11 @@
+#!/bin/bash
+# Push the version ./bld last built (from .image-version) and latest -- only
+# those two tags, not every local tag.
+set -e
+cd "$(dirname "$0")"
+REPO=mooncaptain/jyotishquery
+VER=$(cat .image-version)
+docker image inspect "$REPO:$VER" >/dev/null 2>&1 || { echo "$REPO:$VER not built yet -- run ./bld first" >&2; exit 1; }
+echo "Pushing $REPO:$VER and latest"
+docker push "$REPO:$VER"
+docker push "$REPO:latest"
