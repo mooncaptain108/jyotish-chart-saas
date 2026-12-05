@@ -35,16 +35,10 @@ Thumbs.db
 # ephe/
 DATA_LICENSE
 lib/
-lib64/
-=0.104.0
 lib64
-static/chart.html
 scripts/
 # ephemeris/ decided to add 25mb
 #*.se1
-*.bak
-*.bak.*
 *.bak*
-*.bak*activity.db
 data/activity.db
 q.sql
