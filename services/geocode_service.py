@@ -1,6 +1,7 @@
 """Geocode service — place name to lat/lng/timezone."""
 from __future__ import annotations
 
+import os
 from datetime import datetime
 
 from geopy.geocoders import Nominatim
@@ -9,7 +10,12 @@ from timezonefinder import TimezoneFinder
 import pytz
 
 
-_geolocator = Nominatim(user_agent="jyotish-chart-saas/1.0 (brook.paul@live.com)")
+# Nominatim's usage policy requires a User-Agent that identifies the
+# application (a library's stock one won't do); it doesn't require an email.
+# Default: app name + project URL. Set NOMINATIM_CONTACT (e.g. an email) on
+# the server to put a contact in its place -- kept out of the public repo.
+_UA_CONTACT = os.environ.get("NOMINATIM_CONTACT", "").strip() or "+https://github.com/mooncaptain108/jyotish-chart-saas"
+_geolocator = Nominatim(user_agent=f"jyotish-chart-saas/1.0 ({_UA_CONTACT})")
 _tf = TimezoneFinder()
 
 
