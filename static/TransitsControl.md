@@ -8,5 +8,6 @@
    - **Slider** &mdash; drag right to move the transit forward, left to move it back. The slider is centred on whatever moment is currently set, and springs back to the centre when you let go, so you can drag it again in the same direction as many times as you like.
    - **&#9664; &#9654;** &mdash; move the transit back or forward by exactly one unit per tap. Easier than the slider on a small touch screen.
    - **Second / Minute / Hour / Day / Month / Year** &mdash; the unit the slider and the arrows move by (Day is the default).
-   - Second line: the **location** list, so the transit can be moved to another saved place without leaving the chart.
+   - Next: a **location search**. Type part of a saved location's name and tap **Search** (or Enter) to narrow the location list below it to the matches; every word typed must appear in the name, in any order, upper or lower case (e.g. `port us` finds "Portland, Oregon, USA"). The list's first line shows how many match, e.g. "— 12 of 840 match —". If only one location matches it is picked straight away. **Clear** brings back the full list. The New Chart dialog has the same search above its location list.
+   - Last line: the **location** list, so the transit can be moved to another saved place without leaving the chart.
 4. The UTC offset (including daylight saving) for the transit location and date is worked out automatically from the location's time zone.

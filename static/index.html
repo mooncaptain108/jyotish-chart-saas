@@ -93,6 +93,12 @@
     #transitBar #trTime { flex:none; width:9.5rem; }
     #transitBar #trUnit { flex:none; width:7rem; }
     #transitBar #trLoc  { flex:1 1 16rem; min-width:0; max-width:30rem; }
+    /* Saved-location search above #trLoc (runLocSearch): field + Search +
+       Clear kept on one line in every layout, as one group like .tr-scrub.
+       #trLocSearch by ID -- the generic input[type="text"] rule sets width:100%. */
+    #transitBar .tr-ls { flex:1 1 16rem; min-width:0; max-width:30rem; display:flex; align-items:center; gap:0.4rem; }
+    #transitBar #trLocSearch { flex:1 1 auto; width:auto; min-width:0; padding:0.35rem 0.5rem; font-size:0.9rem;
+      background:#162040; border:1px solid #0f3460; border-radius:4px; color:#e0e0e0; }
     /* Slider ◀ ▶ unit wrap as one group, so the unit list stays beside the
        arrows that use it. ◀ ▶ are finger-sized. */
     #transitBar .tr-scrub { flex:1 1 20rem; min-width:0; display:flex; align-items:center; gap:0.4rem; }
@@ -111,7 +117,8 @@
     #dashaPanel > #transitBar { flex:none; padding:0.5rem 0 0; }
     #transitBar.tr-stacked .tr-row { flex-direction:column; align-items:stretch; }
     #transitBar.tr-stacked #trDate, #transitBar.tr-stacked #trTime,
-    #transitBar.tr-stacked #trUnit, #transitBar.tr-stacked #trLoc { flex:none; width:100%; max-width:none; }
+    #transitBar.tr-stacked #trUnit, #transitBar.tr-stacked #trLoc,
+    #transitBar.tr-stacked .tr-ls { flex:none; width:100%; max-width:none; }
     #transitBar.tr-stacked #trSlider { flex:none; width:100%; margin:0; }
     #transitBar.tr-stacked .tr-scrub { flex:none; flex-direction:column; align-items:stretch; }
     #transitBar.tr-stacked .tr-steps .tb-btn { flex:1; }
@@ -135,6 +142,14 @@
       body.tw-tr-dt-compact #transitBar.tr-stacked #trLoc { padding:0.25rem 0.1rem; font-size:0.68rem; letter-spacing:-0.03em; }
       body.tw-tr-dt-compact #transitBar.tr-stacked #trUnit { flex:none; width:auto; }
       body.tw-tr-dt-compact #transitBar.tr-stacked #trLoc { flex:1 1 0; width:auto; min-width:0; }
+      body.tw-tr-dt-compact #transitBar.tr-stacked #trLocSearch,
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-ls .tb-btn { padding:0.25rem 0.4rem; font-size:0.68rem; }
+      /* The location search row comes between Unit (end of the scrub group)
+         and Location in the page; reorder so search sits above the Unit +
+         Location pair instead of splitting it. */
+      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-ls { order:1; }
+      body.tw-tr-dt-compact #transitBar.tr-stacked #trUnit,
+      body.tw-tr-dt-compact #transitBar.tr-stacked #trLoc { order:2; }
       body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt { display:flex; gap:0.2rem; }
       body.tw-tr-dt-compact #transitBar.tr-stacked #trTime,
       body.tw-tr-dt-compact #transitBar.tr-stacked #trDate { flex:1 1 0; width:auto; min-width:0; padding:0.25rem 0.1rem; font-size:0.68rem; letter-spacing:-0.03em; text-align:center; }
@@ -283,6 +298,9 @@
        dialog's edge. */
     .chart-search-row { display:flex; gap:0.4rem; align-items:center; margin-bottom:0.6rem; }
     #chartSearchBox { flex:1 1 auto; width:auto; min-width:0; }
+    /* New Chart saved-location search, above the Location (atlas) list. */
+    .loc-search-row { display:flex; gap:0.4rem; align-items:center; margin-bottom:0.4rem; }
+    #nLocSearch { flex:1 1 auto; width:auto; min-width:0; }
     #chartSearchStatus { font-size:0.82rem; color:#a0a0b0; margin:-0.3rem 0 0.6rem; }
     .chart-list, .atlas-list { width:100%; border-collapse:collapse; font-size:0.85rem; }
     .chart-list th, .atlas-list th { text-align:left; color:#a0a0b0; font-weight:normal; padding:0.3rem 0.5rem; border-bottom:1px solid #0f3460; }
@@ -391,7 +409,8 @@
        respelled under #transitBar so it outranks the generic rule rather than
        tying with it. The slider's gold accent darkens to match the rest of
        the light palette -- the dark-theme #c9a84c washes out on cream. */
-    body.light #transitBar input[type="date"], body.light #transitBar input[type="time"], body.light #transitBar select { background:#faf8f0; border-color:#a09060; color:#222240; }
+    body.light #transitBar input[type="date"], body.light #transitBar input[type="time"], body.light #transitBar select,
+    body.light #transitBar #trLocSearch { background:#faf8f0; border-color:#a09060; color:#222240; }
     body.light #transitBar #trSlider { accent-color:#7a5808; }
     body.light #dashaPanel { background: #ede8d8; }
     body.light #dashaInner { background: #f8f4e8; border-color: #c09040; }
@@ -808,6 +827,15 @@
         </span>
       </div>
       <div class="tr-row">
+        <span class="tr-ls">
+          <input type="text" id="trLocSearch" placeholder="Search saved locations…" enterkeyhint="search" autocomplete="off"
+                 title="Narrow the location list below to saved locations containing every word typed"
+                 onkeydown="if (event.key === 'Enter') { event.preventDefault(); runLocSearch('tr'); }">
+          <button class="tb-btn" onclick="runLocSearch('tr')">Search</button>
+          <button class="tb-btn" id="trLocSearchClear" style="display:none" onclick="clearLocSearch('tr')">Clear</button>
+        </span>
+      </div>
+      <div class="tr-row">
         <select id="trLoc" title="Transit location" onchange="trLocChanged()"></select>
       </div>
       </div>
@@ -1130,6 +1158,13 @@
     <div class="dlg-body">
       <div class="f-group">
         <label class="f-label" for="nAtlas">Location (atlas)</label>
+        <div class="loc-search-row">
+          <input type="text" id="nLocSearch" placeholder="Search saved locations…" enterkeyhint="search" autocomplete="off"
+                 title="Narrow the location list below to saved locations containing every word typed"
+                 onkeydown="if (event.key === 'Enter') { event.preventDefault(); runLocSearch('n'); }">
+          <button class="btn-sec" onclick="runLocSearch('n')">Search</button>
+          <button class="btn-sec" id="nLocSearchClear" style="display:none" onclick="clearLocSearch('n')">Clear</button>
+        </div>
         <select id="nAtlas" onchange="newAtlasLoad()"><option value="">— pick a saved location —</option></select>
       </div>
       <div class="f-row2">
@@ -2688,9 +2723,62 @@
 
     function rebuildNewAtlasSelect() {
       const sel = document.getElementById('nAtlas');
-      const names = Object.keys(getAtlas()).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
-      sel.innerHTML = '<option value="">— pick a saved location —</option>';
+      fillLocSelect(sel, sortedAtlasNames(), null, '');
+      delete sel.dataset.filter;
+      document.getElementById('nLocSearch').value = '';
+      document.getElementById('nLocSearchClear').style.display = 'none';
+    }
+
+    // ── Saved-location search (New Chart + transit bar), end-user request ──
+    // The search field above a location list narrows the list to the saved
+    // (atlas) names containing every whitespace-separated word typed, case
+    // ignored -- the Chart Library search's matching. Runs on Search / Enter
+    // only, not per keystroke. The list's first entry reports the result
+    // ("— 12 of 840 match —") instead of a separate line, so the transit
+    // controls don't grow. A single match is picked straight away (loads it,
+    // like choosing it from the list). Clear brings the full list back.
+    function sortedAtlasNames() {
+      return Object.keys(getAtlas()).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
+    }
+    function locSearchMatches(query, names) {
+      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+      return names.filter(n => { const h = n.toLowerCase(); return tokens.every(t => h.includes(t)); });
+    }
+    // total === null: unfiltered list. `value` stays selected if listed,
+    // otherwise the first (placeholder / count) entry shows.
+    function fillLocSelect(sel, names, total, value) {
+      const head = total === null ? '— pick a saved location —'
+                 : names.length ? `— ${names.length} of ${total} match —` : `— no matches (of ${total}) —`;
+      sel.innerHTML = '';
+      const ph = document.createElement('option'); ph.value = ''; ph.textContent = head; sel.appendChild(ph);
       for (const n of names) { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); }
+      sel.value = value && names.includes(value) ? value : '';
+    }
+    const LOC_SEARCH = {
+      n:  { box: 'nLocSearch',  sel: 'nAtlas', clear: 'nLocSearchClear',
+            current: () => document.getElementById('nAtlas').value, pick: () => newAtlasLoad() },
+      // trLoc mirrors the Transits Control dialog's tAtlas (the canonical
+      // choice); see syncTransitToolbarFields().
+      tr: { box: 'trLocSearch', sel: 'trLoc',  clear: 'trLocSearchClear',
+            current: () => document.getElementById('tAtlas').value, pick: () => trLocChanged() },
+    };
+    function runLocSearch(k) {
+      const c = LOC_SEARCH[k];
+      const q = document.getElementById(c.box).value.trim();
+      if (!q) { clearLocSearch(k); return; }
+      const sel = document.getElementById(c.sel), all = sortedAtlasNames();
+      const matches = locSearchMatches(q, all);
+      sel.dataset.filter = q;
+      fillLocSelect(sel, matches, all.length, c.current());
+      document.getElementById(c.clear).style.display = '';
+      if (matches.length === 1 && c.current() !== matches[0]) { sel.value = matches[0]; c.pick(); }
+    }
+    function clearLocSearch(k) {
+      const c = LOC_SEARCH[k], sel = document.getElementById(c.sel);
+      document.getElementById(c.box).value = '';
+      document.getElementById(c.clear).style.display = 'none';
+      delete sel.dataset.filter;
+      fillLocSelect(sel, sortedAtlasNames(), null, c.current());
     }
 
     function newAtlasLoad() {
@@ -5778,8 +5866,14 @@
       // added or removed.
       const trL = document.getElementById('trLoc'), tA = document.getElementById('tAtlas');
       if (trL && tA) {
-        if (trL.innerHTML !== tA.innerHTML) trL.innerHTML = tA.innerHTML;
-        trL.value = tA.value;
+        if (trL.dataset.filter) {
+          // A location search is active: keep the list narrowed to it.
+          const all = sortedAtlasNames();
+          fillLocSelect(trL, locSearchMatches(trL.dataset.filter, all), all.length, tA.value);
+        } else {
+          if (trL.innerHTML !== tA.innerHTML) trL.innerHTML = tA.innerHTML;
+          trL.value = tA.value;
+        }
       }
     }
 
