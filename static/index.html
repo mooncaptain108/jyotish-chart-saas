@@ -143,7 +143,7 @@
       body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-fields-wrapper { padding:0; }
       body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-text { padding:0; }
     }
-    @media not (pointer: coarse) { #twTrDtCompactRow { display:none; } }
+    @media not (pointer: coarse) { #twTrDtCompactRow, #twAnTabGreenRow { display:none; } }
     #chart { display:block; width:min(88vw,88vh); height:auto; }
 
     /* ── Main row (chart + dasha panel) ── */
@@ -544,6 +544,12 @@
     /* Dialogs > Analysis bold: every line of the Analysis popover (Chart,
        Transits and Chart & Transits analyses all render into #analysisContent). */
     body.tw-analysis-bold #analysisContent, body.tw-analysis-bold #analysisContent * { font-weight:700; }
+    /* Interface Tweaks > Analysis tab labels green (mobile): unselected
+       Analysis tab labels green (the app's .c-green) instead of grey, so they
+       read as tappable on a phone. Dark theme and touch devices only. */
+    @media (pointer: coarse) {
+      body.tw-an-tab-green:not(.light) .an-tabs button:not(.active) { color:#70c070; }
+    }
     /* Rashi Data degree/sign/nakshatra columns and Sunrise line: their colour
        is an inline style (planetDim), so the override needs !important. Sign
        glyphs inherit it (currentColor). */
@@ -934,6 +940,7 @@
         <span class="tw-group-title">Dialogs</span>
         <label class="stg-check"><input type="checkbox" id="chkTwAnalysisBold"> Analysis bold</label>
         <label class="stg-check"><input type="checkbox" id="chkTwAnalysisPlain"> Analysis text plain</label>
+        <label class="stg-check" id="twAnTabGreenRow"><input type="checkbox" id="chkTwAnTabGreen"> Analysis tab labels green (mobile, dark theme)</label>
       </div>
       <div class="tw-group">
         <span class="tw-group-title">Chart lines</span>
@@ -2187,6 +2194,7 @@
       { chk: 'chkTwMenuBold',   key: 'jyotish_tw_menu_bold',   cls: 'tw-menu-bold' },
       { chk: 'chkTwAnalysisPlain', key: 'jyotish_tw_analysis_plain', cls: 'tw-analysis-plain' },
       { chk: 'chkTwAnalysisBold',  key: 'jyotish_tw_analysis_bold',  cls: 'tw-analysis-bold' },
+      { chk: 'chkTwAnTabGreen',    key: 'jyotish_tw_an_tab_green',    cls: 'tw-an-tab-green' },
       { chk: 'chkTwPanelWhite', key: 'jyotish_tw_panel_white', cls: 'tw-panel-white', repaint: true },
       { chk: 'chkTwPanelBold',  key: 'jyotish_tw_panel_bold',  cls: 'tw-panel-bold' },
       { chk: 'chkTwDashaDateWhite', key: 'jyotish_tw_dasha_date_white', cls: 'tw-dasha-date-white' },

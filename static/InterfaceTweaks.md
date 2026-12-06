@@ -27,6 +27,7 @@ Don't like how something looks? Small text, faint lines or the colours hard to r
 **Dialogs**
 - **Analysis bold** &mdash; every line of the Analysis popover in bold.
 - **Analysis text plain** &mdash; the Analysis and Muhurta Eval text in plain white instead of gold and tan. Many people find this easier to read.
+- **Analysis tab labels green (mobile, dark theme)** &mdash; phones and tablets only, dark theme only: the Analysis tabs you are not on are shown in green instead of grey, so they stand out as buttons you can tap. Not shown on computers.
 
 **Chart lines**
 - **Chart lines white**, **Chart lines bold** &mdash; brighter or heavier lines on the main chart and the divisional chart.
