@@ -13,7 +13,7 @@ No data is stored on the server that is running Jyotish Query.
 
 When importing with **Merge**:
 - Charts you already have (same name, date, time and birthplace) are skipped, as are repeats within the file, so importing the same file twice does not create duplicates.
-- Any chart whose location is not yet in your Atlas gets an Atlas entry created for it automatically, with its time zone looked up from the coordinates. If an existing Atlas location is within about 2 km, the chart is pointed at that one instead of adding a near-duplicate. A different place that happens to share a name with an existing entry is added with its coordinates in brackets after the name.
+- Any chart whose location is not yet in your Atlas gets an Atlas entry created for it automatically, with its time zone looked up from the coordinates. If an Atlas location already has exactly the same coordinates, the chart is pointed at that one instead of adding a duplicate. Locations whose coordinates differ at all are kept separate &mdash; even a small shift moves the ascendant &mdash; so a chart is never linked to a location at other coordinates. A place whose name is already used at other coordinates is added with its own coordinates in brackets after the name, e.g. *Portland (45.5210, -122.6750)*. Atlas &gt; Locations &gt; *Tidy up duplicates…* merges locations saved more than once at the same coordinates.
 - Locations carried in the file are added to your Atlas, but never replace ones you already have.
 
 A summary at the end shows how many charts were added, how many duplicates were skipped and how many Atlas locations were created.

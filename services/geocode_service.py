@@ -39,6 +39,41 @@ def tz_offset_for_date(iana_tz: str, date_str: str) -> dict:
     return {"offset": offset_hours, "dst": dst_active}
 
 
+# Short-name rules (end-user/owner request 2026-12-06): "Portland, OR, USA".
+# State/province as its postal code in these countries, full name elsewhere.
+_STATE_CODE_COUNTRIES = {"us", "ca", "au"}
+_SHORT_COUNTRY = {"United States": "USA", "United Kingdom": "UK", "United Arab Emirates": "UAE"}
+
+
+def short_place_name(raw: dict) -> str:
+    """Tidy, consistently capitalised name for an atlas entry, from a
+    Nominatim result (requested in English with addressdetails):
+    place, state/province, country -- county/district levels dropped.
+
+    - place: the matched object's own name (Brooklyn stays Brooklyn, not
+      its city New York); falls back to the first part of display_name
+    - state: postal code for US/Canada/Australia (US-OR -> OR); otherwise
+      the full name, left out when it only repeats the place
+      ("Tehran Province" for Tehran)
+    - country: USA / UK / UAE short forms; left out for a city-state
+      (Singapore)
+    """
+    a = raw.get("address") or {}
+    name = (raw.get("name") or "").strip() or (raw.get("display_name") or "").split(",")[0].strip()
+    parts = [name]
+    cc = (a.get("country_code") or "").lower()
+    state = (a.get("state") or "").strip()
+    iso = (a.get("ISO3166-2-lvl4") or "").strip()
+    if cc in _STATE_CODE_COUNTRIES and "-" in iso:
+        parts.append(iso.split("-", 1)[1])
+    elif state and not state.lower().startswith(name.lower()):
+        parts.append(state)
+    country = (a.get("country") or "").strip()
+    if country and country.lower() != name.lower():
+        parts.append(_SHORT_COUNTRY.get(country, country))
+    return ", ".join(p for p in parts if p)
+
+
 def geocode_place(place: str) -> dict | None:
     """Geocode a place name to latitude, longitude, and timezone.
 
@@ -46,10 +81,13 @@ def geocode_place(place: str) -> dict | None:
         place: Place name string (e.g. "New Delhi, India").
 
     Returns:
-        Dict with place, latitude, longitude, timezone, timezone_offset,
-        or None if not found.
+        Dict with place (Nominatim's full English address), name (short
+        atlas name, see short_place_name), osm, latitude, longitude,
+        timezone, timezone_offset -- or None if not found.
     """
-    location = _geolocator.geocode(place)
+    # English names (otherwise some places come back in local script --
+    # Arabic, Farsi, Hindi seen) and the address in parts, for short_place_name.
+    location = _geolocator.geocode(place, language="en", addressdetails=True)
     if location is None:
         return None
 
@@ -67,6 +105,10 @@ def geocode_place(place: str) -> dict | None:
 
     return {
         "place": location.address,
+        "name": short_place_name(location.raw),
+        # Permanent OpenStreetMap identity of the matched place, e.g.
+        # "relation/186579" -- the same place however the search was typed.
+        "osm": f"{location.raw.get('osm_type', '')}/{location.raw.get('osm_id', '')}".strip("/"),
         "latitude": round(lat, 6),
         "longitude": round(lng, 6),
         "timezone": tz_name,

@@ -308,6 +308,15 @@
     .chart-list tr.data-row:hover td { background:#162040; cursor:pointer; }
     .chart-list tr.data-row td:last-child, .atlas-list td:last-child { cursor:default; white-space:nowrap; }
     .no-records { color:#505070; font-size:0.85rem; padding:1rem 0; text-align:center; }
+    /* Atlas > Tidy up duplicates */
+    .tidy-intro { font-size:0.85rem; color:#a0a0b0; line-height:1.5; margin:0 0 0.8rem; }
+    .tidy-group { border:1px solid #0f3460; border-radius:4px; padding:0.5rem 0.75rem; margin-bottom:0.6rem; }
+    .tidy-coords { font-size:0.8rem; color:#a0a0b0; margin-bottom:0.3rem; }
+    .tidy-group label { display:flex; align-items:center; gap:0.5rem; padding:0.15rem 0; cursor:pointer; }
+    .tidy-group .tidy-n { color:#a0a0b0; font-size:0.8rem; margin-left:auto; }
+    .tidy-group .btn-sec { margin-top:0.35rem; }
+    body.light .tidy-intro, body.light .tidy-coords, body.light .tidy-group .tidy-n { color:#5a5860; }
+    body.light .tidy-group { border-color:#c0a870; }
 
     /* ── Analysis dialog ── */
     #dlgAnalysis { min-width:500px; }
@@ -1402,11 +1411,12 @@
     </div>
     <div class="dlg-body">
       <input type="hidden" id="aTzName" value="">
+      <input type="hidden" id="aOsm" value="">
+      <input type="hidden" id="aEditName" value="">
       <div class="f-group">
         <label class="f-label" for="aName">Name / City</label>
         <div style="display:flex;gap:0.5rem;align-items:center;">
-          <input type="text" id="aName" placeholder="City, State" style="flex:1;"
-                 oninput="document.getElementById('aTzName').value='';document.getElementById('aGeoStatus').textContent='';">
+          <input type="text" id="aName" placeholder="City, State" style="flex:1;">
           <button class="btn-sec" style="white-space:nowrap;font-size:0.82rem;padding:0.3rem 0.6rem;" onclick="atlasGeocode()">Lookup</button>
         </div>
         <div id="aGeoStatus" style="font-size:0.88rem;color:#a0a0b0;margin-top:0.2rem;min-height:1em;"></div>
@@ -1414,11 +1424,11 @@
       <div class="f-row2">
         <div class="f-group">
           <label class="f-label" for="aLat">Latitude</label>
-          <input type="text" id="aLat" placeholder="47.4833 · 47:29 · 47N29" onblur="convertDegMin(this)">
+          <input type="text" id="aLat" placeholder="47.4833 · 47:29 · 47N29" onblur="convertDegMin(this)" oninput="atlasCoordsEdited()">
         </div>
         <div class="f-group">
           <label class="f-label" for="aLon">Longitude</label>
-          <input type="text" id="aLon" placeholder="-122.2166 · -122:13 · 122W13" onblur="convertDegMin(this)">
+          <input type="text" id="aLon" placeholder="-122.2166 · -122:13 · 122W13" onblur="convertDegMin(this)" oninput="atlasCoordsEdited()">
         </div>
       </div>
       <p class="f-hint" style="margin-top:-0.4rem;margin-bottom:0.6rem;">Decimal, deg:min (47:29), or compass (47N29 / 122W13) — Tab out to convert.</p>
@@ -1443,7 +1453,35 @@
       <div id="atlasListWrap" style="max-height:55vh;overflow-y:auto;"></div>
     </div>
     <div class="dlg-footer">
+      <button class="btn-sec" style="margin-right:auto" onclick="openAtlasTidy()">Tidy up duplicates…</button>
       <button class="btn-sec" onclick="document.getElementById('dlgAtlasLocations').close()">Close</button>
+    </div>
+  </dialog>
+
+  <!-- ════ Atlas › same coordinates already saved (atlasSave) ════ -->
+  <dialog id="dlgAtlasDup" style="max-width:440px;">
+    <div class="dlg-header"><h2>Already in your Atlas?</h2></div>
+    <div class="dlg-body"><p id="atlasDupMsg" style="line-height:1.5;margin:0;"></p></div>
+    <div class="dlg-footer">
+      <button class="btn-primary" id="atlasDupUse">Use existing</button>
+      <button class="btn-sec" id="atlasDupSave">Save anyway</button>
+      <button class="btn-sec" id="atlasDupCancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <!-- ════ Atlas › Tidy up duplicates ════ -->
+  <dialog id="dlgAtlasTidy" style="max-width:560px;">
+    <div class="dlg-header">
+      <h2>Tidy up duplicate locations</h2>
+      <button class="dlg-close-x" onclick="document.getElementById('dlgAtlasTidy').close()">✕</button>
+    </div>
+    <div class="dlg-body" style="max-height:60vh;overflow-y:auto;">
+      <p class="tidy-intro">Locations saved more than once at exactly the same coordinates. For each group, choose the name to keep and press Merge: charts using the other names are moved to it (their own coordinates don't change) and the other entries are removed. Locations whose coordinates differ at all are never grouped.</p>
+      <div id="atlasTidyWrap"></div>
+    </div>
+    <div class="dlg-footer">
+      <button class="btn-primary" id="atlasTidyAllBtn" onclick="atlasTidyMergeAll()">Merge all</button>
+      <button class="btn-sec" onclick="document.getElementById('dlgAtlasTidy').close()">Close</button>
     </div>
   </dialog>
 
@@ -2368,19 +2406,23 @@
     // bulk imports (e.g. thousands of charts built outside the app) don't
     // leave Charts/Transits/Muhurta without the place. Mutates `charts`
     // (locationName may be pointed at an existing entry) and `atlas`.
-    // - Name already in the atlas at roughly the same spot: nothing to do.
-    // - Name not in the atlas, but an existing entry within ~2 km: reuse that
-    //   entry's name rather than adding a near-duplicate place.
-    // - Otherwise a new entry. If the name is taken by a far-away place
-    //   (same city name, different state/country), the new one is suffixed
-    //   with its coordinates instead of overwriting.
+    // Owner's rule (2026-12-06): an entry is the same place only at IDENTICAL
+    // stored coordinates (atlasKey4, 4 decimals) -- any shift moves the lagna,
+    // so a chart is never pointed at an entry with other coordinates.
+    // - Name already in the atlas at the same coordinates: nothing to do.
+    // - Another entry at the same coordinates: point the chart at it.
+    // - Otherwise a new entry. If the name is taken at other coordinates, the
+    //   new one is suffixed with its own (4-decimal) coordinates.
+    // (Until 2026-12-06 "same" meant within ~2 km / ~11 km.)
     // New entries get an IANA tzName from /api/v1/tz-lookup (DST-correct
     // offsets later); tz is that zone's standard offset. Without a tzName
     // (lookup failed / no zone), tz falls back to the chart's own offset.
     async function addImportedLocationsToAtlas(charts, atlas) {
-      const NEAR = 0.02, SAME = 0.1;
-      const entries = Object.entries(atlas).map(([name, v]) => ({ name, lat: parseFloat(v.lat), lon: parseFloat(v.lon) }));
-      const close = (e, la, lo, d) => Math.abs(e.lat - la) < d && Math.abs(e.lon - lo) < d;
+      const byKey = new Map();   // atlasKey4 -> first entry name there
+      for (const [name, v] of Object.entries(atlas)) {
+        const k = atlasKey4(v.lat, v.lon);
+        if (!byKey.has(k)) byKey.set(k, name);
+      }
       const pending = [];   // new entries awaiting a tzName: {name, lat, lon, tz}
       const pendingByName = {};
       let reused = 0, noName = 0;
@@ -2389,20 +2431,16 @@
         let name = String(c.locationName || '').trim();
         if (!name) { noName++; continue; }
         if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
-        const existing = atlas[name];
-        if (existing && close({ lat: parseFloat(existing.lat), lon: parseFloat(existing.lon) }, la, lo, SAME)) continue;
-        const pend = pendingByName[name];
-        if (pend && close(pend, la, lo, SAME)) { c.locationName = name; continue; }
-        const near = entries.find(e => close(e, la, lo, NEAR));
-        if (near) { c.locationName = near.name; reused++; continue; }
-        if (existing || pend) {
-          name = `${name} (${la.toFixed(2)}, ${lo.toFixed(2)})`;
-          if (atlas[name] || pendingByName[name]) { c.locationName = name; continue; }
-        }
+        const k = atlasKey4(la, lo);
+        const existing = atlas[name] || pendingByName[name];
+        if (existing && atlasKey4(existing.lat, existing.lon) === k) { c.locationName = name; continue; }
+        const same = byKey.get(k);
+        if (same) { c.locationName = same; reused++; continue; }
+        if (existing) name = `${name} (${la.toFixed(4)}, ${lo.toFixed(4)})`;
         const rec = { name, lat: la, lon: lo, tz: parseFloat(c.tz) };
         pending.push(rec);
         pendingByName[name] = rec;
-        entries.push(rec);
+        byKey.set(k, name);
         c.locationName = name;
       }
 
@@ -2499,7 +2537,7 @@
       const lines = ['Import complete.'];
       if (chartStats) {
         lines.push(`Charts added: ${chartStats.added}` + (chartStats.dups ? `  (duplicates skipped: ${chartStats.dups})` : ''));
-        lines.push(`New atlas locations: ${atlasStats.added}` + (atlasStats.reused ? `  (matched to existing nearby locations: ${atlasStats.reused})` : ''));
+        lines.push(`New atlas locations: ${atlasStats.added}` + (atlasStats.reused ? `  (matched to existing locations at the same coordinates: ${atlasStats.reused})` : ''));
         if (atlasStats.repaired) lines.push(`Existing charts whose location was missing from the atlas, now linked: ${atlasStats.repaired}`);
         if (atlasStats.noName) lines.push(`Charts with no location name (not added to the atlas): ${atlasStats.noName}`);
         if (atlasStats.lookupFailed) lines.push('Time zone lookup failed for some new locations — they use each chart\'s own UTC offset with no DST rules.');
@@ -2576,6 +2614,8 @@
       document.getElementById('aLat').value = '';
       document.getElementById('aLon').value = '';
       document.getElementById('aTzName').value = '';
+      document.getElementById('aOsm').value = '';
+      document.getElementById('aEditName').value = '';
       document.getElementById('aGeoStatus').textContent = '';
       document.getElementById('dlgAtlasNew').showModal();
     }
@@ -2602,7 +2642,56 @@
       document.getElementById('muhurtaBtn').disabled = !hasLocs;
     }
 
-    function atlasSave() {
+    // Coordinates as stored (4 decimals, ~11 m): the duplicate test. Any
+    // difference at all is a deliberately separate location -- a small shift
+    // in longitude/latitude moves the lagna and can shift a nakshatra pada --
+    // so only identical coordinates ever prompt or merge.
+    const atlasKey4 = (lat, lon) => parseFloat(lat).toFixed(4) + ',' + parseFloat(lon).toFixed(4);
+
+    // Resolves 'existing' | 'save' | 'cancel'.
+    function askAtlasDuplicate(existing, name) {
+      const dlg = document.getElementById('dlgAtlasDup');
+      document.getElementById('atlasDupMsg').innerHTML = existing === name
+        ? `<strong>${esc(name)}</strong> is already in your Atlas at these coordinates.`
+        : `These coordinates are already saved as <strong>${esc(existing)}</strong>. Use that entry, or save <strong>${esc(name)}</strong> as a second name for the same spot?`;
+      document.getElementById('atlasDupSave').style.display = existing === name ? 'none' : '';
+      return new Promise(resolve => {
+        const done = v => { dlg.close(); resolve(v); };
+        document.getElementById('atlasDupUse').onclick    = () => done('existing');
+        document.getElementById('atlasDupSave').onclick   = () => done('save');
+        document.getElementById('atlasDupCancel').onclick = () => done('cancel');
+        dlg.oncancel = e => { e.preventDefault(); done('cancel'); };
+        dlg.showModal();
+      });
+    }
+
+    // Points everything that refers to an atlas entry by name at a new name:
+    // saved charts, and the remembered New Chart / Muhurta form choices.
+    function repointAtlasName(oldNames, newName) {
+      const olds = new Set(oldNames.map(n => String(n).trim()));
+      const charts = getCharts();
+      let n = 0;
+      for (const c of charts) if (olds.has(String(c.locationName || '').trim())) { c.locationName = newName; n++; }
+      if (n) setCharts(charts);
+      for (const [key, field] of [[NEW_FORM_KEY, 'atlasName'], [MUHURTA_FORM_KEY, 'atlas']]) {
+        try {
+          const f = JSON.parse(localStorage.getItem(key) || 'null');
+          if (f && olds.has(String(f[field] || '').trim())) { f[field] = newName; localStorage.setItem(key, JSON.stringify(f)); }
+        } catch {}
+      }
+      return n;
+    }
+
+    // The hidden time zone and OSM id belong to the coordinates Lookup
+    // found, not to the name: a hand edit of latitude/longitude drops them
+    // (so another place's zone can't be carried over -- the "Karachi shows
+    // +05:30" bug), while tidying the name keeps them.
+    function atlasCoordsEdited() {
+      document.getElementById('aTzName').value = '';
+      document.getElementById('aOsm').value = '';
+    }
+
+    async function atlasSave() {
       const name = document.getElementById('aName').value.trim();
       if (!name) { alert('Enter a location name.'); return; }
       const lat = parseDMS(document.getElementById('aLat').value);
@@ -2610,7 +2699,47 @@
       const tz  = parseFloat(document.getElementById('aTz').value);
       if (isNaN(lat) || isNaN(lon) || isNaN(tz)) { alert('Check lat/lon/timezone values.'); return; }
       const atlas = getAtlas();
+      const editName = document.getElementById('aEditName').value;   // '' unless Edit
+      // Read before any await below (duplicate prompt, zone lookup).
+      const osm = document.getElementById('aOsm').value.trim();
+      const statusEl = document.getElementById('aGeoStatus');
+      const here = atlasKey4(lat, lon);
+      // Same name (any capitalisation) as a different entry: identical spot
+      // -> treated as the duplicate below; elsewhere -> needs another name.
+      const clash = Object.keys(atlas).find(n => n !== editName && n.toLowerCase() === name.toLowerCase());
+      if (clash && atlasKey4(atlas[clash].lat, atlas[clash].lon) !== here) {
+        alert(`"${clash}" is already in your Atlas at different coordinates (${atlas[clash].lat}, ${atlas[clash].lon}). Give this location a different name.`);
+        return;
+      }
+      const dup = clash || Object.keys(atlas).find(n => n !== editName && atlasKey4(atlas[n].lat, atlas[n].lon) === here);
+      if (dup) {
+        const choice = await askAtlasDuplicate(dup, name);
+        if (choice === 'cancel') return;
+        if (choice === 'existing') {
+          if (editName) {
+            // Editing an entry into an exact copy of another: merge into it.
+            delete atlas[editName]; setAtlas(atlas);
+            repointAtlasName([editName], dup);
+            document.getElementById('aEditName').value = '';
+          }
+          rebuildAtlasList(); rebuildNewAtlasSelect(); updateMenuState();
+          statusEl.textContent = `Using the saved "${dup}".`;
+          statusEl.style.color = '#50c080';
+          return;
+        }
+      }
       let tzName = document.getElementById('aTzName').value.trim();
+      // No zone yet (coordinates typed or edited by hand): look one up from
+      // the coordinates, as Import does; kept only if it agrees with the
+      // chosen offset (next check), so DST-correct offsets work for custom
+      // locations too.
+      if (!tzName) {
+        try {
+          const res = await apiFetch('/api/v1/tz-lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ points: [{ lat, lon }] }) });
+          if (res.ok) tzName = ((await res.json()).zones || [])[0] || '';
+        } catch { /* no zone: the stored offset is used as is */ }
+      }
       // Drop a stale/inconsistent IANA zone rather than persist a record whose
       // hidden tzName disagrees with the confirmed offset (that mismatch is
       // what silently pulls the wrong offset into a new chart).
@@ -2618,8 +2747,12 @@
         tzName = '';
         document.getElementById('aTzName').value = '';
       }
-      atlas[name] = { lat: lat.toFixed(4), lon: lon.toFixed(4), tz, ...(tzName && { tzName }) };
+      // Edit + new name: a rename, not a copy -- old entry goes, references follow.
+      if (editName && editName !== name) delete atlas[editName];
+      atlas[name] = { lat: lat.toFixed(4), lon: lon.toFixed(4), tz, ...(tzName && { tzName }), ...(osm && { osm }) };
       setAtlas(atlas);
+      if (editName && editName !== name) repointAtlasName([editName], name);
+      document.getElementById('aEditName').value = '';
       rebuildAtlasList();
       rebuildNewAtlasSelect();
       updateMenuState();
@@ -2629,7 +2762,9 @@
       document.getElementById('aLat').value    = '';
       document.getElementById('aLon').value    = '';
       document.getElementById('aTzName').value = '';
-      document.getElementById('aGeoStatus').textContent = '';
+      document.getElementById('aOsm').value    = '';
+      statusEl.textContent = `Saved "${name}".`;
+      statusEl.style.color = '#50c080';
     }
 
     function atlasDelete(name) {
@@ -2646,6 +2781,8 @@
       document.getElementById('aLon').value    = loc.lon;
       document.getElementById('aTz').value     = loc.tz;
       document.getElementById('aTzName').value = loc.tzName || '';
+      document.getElementById('aOsm').value    = loc.osm || '';
+      document.getElementById('aEditName').value = name;
       document.getElementById('aGeoStatus').textContent = loc.tzName ? 'tz: ' + loc.tzName : '';
       document.getElementById('dlgAtlasNew').showModal();
     }
@@ -2669,12 +2806,64 @@
         document.getElementById('aLon').value    = data.longitude;
         document.getElementById('aTz').value     = data.timezone_offset;
         document.getElementById('aTzName').value = data.timezone || '';
+        // The tidy short name ("Portland, OR, USA") replaces what was typed,
+        // so the same place is always saved under the same spelling; the
+        // full English address stays below to confirm which place it found.
+        if (data.name) document.getElementById('aName').value = data.name;
+        document.getElementById('aOsm').value = data.osm || '';
         statusEl.textContent = (data.place || place) + (data.timezone ? ' \u00b7 ' + data.timezone : '');
         statusEl.style.color = '#50c080';
       } catch (e) {
         statusEl.textContent = 'Error: ' + e.message;
         statusEl.style.color = '#e05050';
       }
+    }
+
+    // ── Atlas > Tidy up duplicates ──
+    // Groups entries with identical stored coordinates (atlasKey4) -- e.g.
+    // "portland,or" and "Portland, OR" saved before Lookup filled tidy names.
+    // Merge keeps the chosen name (default: the one most charts use), fills
+    // in a time zone name / OSM id it lacks from the others, repoints
+    // references, and removes the rest. Charts keep their own coordinates.
+    function atlasDupGroups() {
+      const atlas = getAtlas(), by = {};
+      for (const n of Object.keys(atlas)) (by[atlasKey4(atlas[n].lat, atlas[n].lon)] ||= []).push(n);
+      return Object.entries(by).filter(([, ns]) => ns.length > 1).map(([key, ns]) => ({ key, names: ns }));
+    }
+    function openAtlasTidy() { renderAtlasTidy(); document.getElementById('dlgAtlasTidy').showModal(); }
+    function renderAtlasTidy() {
+      const groups = atlasDupGroups(), wrap = document.getElementById('atlasTidyWrap');
+      document.getElementById('atlasTidyAllBtn').style.display = groups.length ? '' : 'none';
+      if (!groups.length) { wrap.innerHTML = '<p class="no-records">No duplicates: no two locations share the same coordinates.</p>'; return; }
+      const uses = {};
+      for (const c of getCharts()) { const k = String(c.locationName || '').trim(); if (k) uses[k] = (uses[k] || 0) + 1; }
+      wrap.innerHTML = groups.map((g, gi) => {
+        const pick = [...g.names].sort((a, b) => (uses[b] || 0) - (uses[a] || 0))[0];
+        return `<div class="tidy-group" data-key="${esc(g.key)}"><div class="tidy-coords">${esc(g.key.replace(',', ', '))}</div>` +
+          g.names.map(n => `<label><input type="radio" name="tidy${gi}" value="${esc(n)}"${n === pick ? ' checked' : ''}> ${esc(n)}` +
+            `<span class="tidy-n">${uses[n] ? uses[n] + (uses[n] === 1 ? ' chart' : ' charts') : ''}</span></label>`).join('') +
+          `<button class="btn-sec" onclick="atlasTidyMerge(this.parentElement)">Merge</button></div>`;
+      }).join('');
+    }
+    function atlasTidyMergeGroup(keep, names) {
+      const atlas = getAtlas(), others = names.filter(n => n !== keep && atlas[n]);
+      for (const n of others) {
+        if (!atlas[keep].tzName && atlas[n].tzName) atlas[keep].tzName = atlas[n].tzName;
+        if (!atlas[keep].osm && atlas[n].osm) atlas[keep].osm = atlas[n].osm;
+        delete atlas[n];
+      }
+      setAtlas(atlas);
+      repointAtlasName(others, keep);
+    }
+    function atlasTidyMerge(groupEl) {
+      const keep = groupEl.querySelector('input[type=radio]:checked').value;
+      atlasTidyMergeGroup(keep, [...groupEl.querySelectorAll('input[type=radio]')].map(r => r.value));
+      renderAtlasTidy(); rebuildAtlasList(); rebuildNewAtlasSelect();
+    }
+    function atlasTidyMergeAll() {
+      for (const g of document.querySelectorAll('#atlasTidyWrap .tidy-group'))
+        atlasTidyMergeGroup(g.querySelector('input[type=radio]:checked').value, [...g.querySelectorAll('input[type=radio]')].map(r => r.value));
+      renderAtlasTidy(); rebuildAtlasList(); rebuildNewAtlasSelect();
     }
 
     // ═══════════════════════════════════════════════════
@@ -3086,7 +3275,7 @@
     // charts imported before Import built the atlas) would open in Edit with
     // a blank Pick Location -- and Submit would then save locationName ''.
     // Re-create the entry from the chart's own lat/lon/tz, the same way
-    // Import does (tz-lookup for tzName; may reuse an entry within ~2 km),
+    // Import does (tz-lookup for tzName; reuses an entry only at identical coordinates),
     // point the saved chart at it, and select it if the user hasn't already
     // picked something else in the meantime.
     async function repairEditChartLocation(c) {
