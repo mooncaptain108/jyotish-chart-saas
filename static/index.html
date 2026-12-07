@@ -117,6 +117,25 @@
     #transitBar .tr-steps { flex:none; display:flex; gap:0.3rem; }
     #transitBar .tr-steps .tb-btn { min-width:2.6rem; padding:0.35rem 0.6rem; }
     #transitBar .tr-err { color:#e08080; font-size:0.85rem; margin:0.3rem 0 0; }
+    /* Chart Editor: same bar, teal accent + header row, so it can't be taken
+       for the transit controls. */
+    #transitBar .tr-edit-head { display:none; align-items:center; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.4rem; }
+    #transitBar.tr-editing .tr-edit-head { display:flex; }
+    #transitBar.tr-editing { background:rgba(70,180,170,0.08); box-shadow:inset 3px 0 0 #46b4aa; border-radius:4px; padding-left:0.5rem; padding-right:0.3rem; }
+    #trEditTitle { color:#5cc8bf; font-weight:700; font-size:0.88rem; }
+    #trEditDirty { color:#e0a050; font-size:0.8rem; display:none; }
+    #transitBar.tr-dirty #trEditDirty { display:inline; }
+    #transitBar .tr-edit-btns { margin-left:auto; display:flex; gap:0.3rem; }
+    /* Stacked under Dasha (narrow column): compact header -- small title,
+       the three buttons sharing one row at the panel's width. */
+    #transitBar.tr-stacked .tr-edit-head { gap:0.15rem 0.35rem; margin-bottom:0.3rem; }
+    #transitBar.tr-stacked #trEditTitle { font-size:0.74rem; }
+    #transitBar.tr-stacked #trEditDirty { font-size:0.68rem; }
+    #transitBar.tr-stacked .tr-edit-btns { margin-left:0; width:100%; gap:0.2rem; }
+    #transitBar.tr-stacked .tr-edit-btns .tb-btn { flex:1 1 0; min-width:0; padding:0.25rem 0.15rem; font-size:0.72rem; }
+    body.light #trEditTitle { color:#1f6f69; }
+    body.light #trEditDirty { color:#a05a10; }
+    body.light #transitBar.tr-editing { background:rgba(31,111,105,0.08); box-shadow:inset 3px 0 0 #1f6f69; }
     #transitBar .tr-err:empty { display:none; }
     #transitBar #trSlider { flex:1 1 7rem; width:auto; min-width:5rem; height:1.7rem; margin:0 0.15rem; accent-color:#c9a84c; cursor:pointer; }
     /* Settings > Transit Control Position (placeTransitBar moves the element):
@@ -756,6 +775,9 @@
       <ul class="tb-menu" id="chartsMenu">
         <li><button onclick="openNewDialog(); closeChartsMenu();">New Chart</button></li>
         <li><button onclick="openOpenDialog(); closeChartsMenu();">Charts</button></li>
+        <li><hr></li>
+        <li><button id="menuEditor" onclick="openEditor(); closeChartsMenu();" title="Load a chart first" disabled>Editor</button></li>
+        <li><button onclick="openBuildMuhurta(); closeChartsMenu();">Build Muhurta</button></li>
       </ul>
     </div>
     <div class="tb-dropdown" id="atlasDropdown">
@@ -832,6 +854,17 @@
          The ◀ ▶ arrows step one unit at a time, for touch screens where the
          slider is hard to control. -->
     <div id="transitBar">
+      <!-- Chart Editor (Charts > Editor / Build Muhurta): while it is open this
+           bar's controls drive the chart's own date/time/place instead of the
+           transit; this row adds the title and Save / Save as / Close. -->
+      <div class="tr-edit-head">
+        <span id="trEditTitle"></span><span id="trEditDirty">• unsaved changes</span>
+        <span class="tr-edit-btns">
+          <button class="tb-btn" id="trEditSave" onclick="editorSave()">Save</button>
+          <button class="tb-btn" id="trEditSaveAs" onclick="editorSaveAs()">Save as…</button>
+          <button class="tb-btn" id="trEditClose" onclick="editorClose()">Close</button>
+        </span>
+      </div>
       <div class="tr-body">
       <div class="tr-row">
         <button class="tb-btn" id="trNowBtn" onclick="setTransitToNow()" title="Set the transit to the current date &amp; time">Now</button>
@@ -1895,6 +1928,10 @@
     // ═══════════════════════════════════════════════════
     // Storage helpers
     // ═══════════════════════════════════════════════════
+    // Chart Editor state (see "Chart Editor" below); declared first because
+    // renderChart / updateTransitToolbarControls read it.
+    let currentChartId = null;   // id of the saved chart on screen, if any
+    const ED = { active: false, kind: null, chartId: null, name: '', cur: null, orig: null, prev: null, reqId: 0, timer: null, fresh: false };
     const ATLAS_KEY    = 'jyotish_atlas';
     const CHARTS_KEY   = 'jyotish_charts';
     const RAW_KEY      = 'jyotish_raw';
@@ -2946,6 +2983,8 @@
     // New Chart dialog
     // ═══════════════════════════════════════════════════
     function openNewDialog() {
+      if (!editorGuard()) return;
+      newDialogMode('');
       document.getElementById('dlgNewTitle').textContent = 'New Chart';
       document.getElementById('nEditId').value = '';
       rebuildNewAtlasSelect();
@@ -3025,7 +3064,7 @@
       // trLoc mirrors the Transits Control dialog's tAtlas (the canonical
       // choice); see syncTransitToolbarFields().
       tr: { box: 'trLocSearch', sel: 'trLoc',  clear: 'trLocSearchClear',
-            current: () => document.getElementById('tAtlas').value, pick: () => trLocChanged() },
+            current: () => ED.active ? ED.cur.loc : document.getElementById('tAtlas').value, pick: () => trLocChanged() },
     };
     function runLocSearch(k) {
       const c = LOC_SEARCH[k];
@@ -3142,10 +3181,13 @@
       const date = document.getElementById('nDate').value;
       const time = document.getElementById('nTime').value;
 
+      const buildMuhurta = document.getElementById('dlgNew').dataset.mode === 'muhurta';
+      if (buildMuhurta && !document.getElementById('nAtlas').value) { errEl.textContent = 'Pick a location.'; return; }
       if (isNaN(lat) || isNaN(lon)) { errEl.textContent = 'Cannot parse latitude or longitude.'; return; }
       if (!date || !time)            { errEl.textContent = 'Date and time are required.'; return; }
+      const prevView = lastData ? { data: lastData, muhIdx: currentMuhurtaIdx } : null;
 
-      saveNewFormState();
+      if (!buildMuhurta) saveNewFormState();
       btn.disabled = true; btn.textContent = 'Loading…';
       try {
         const res = await apiFetch('/api/v1/chart', {
@@ -3158,7 +3200,24 @@
         const atlasEntry = getAtlas()[atlasName];
         if (atlasEntry && atlasEntry.tzName) { data._locName = atlasName; data._tzName = atlasEntry.tzName; }
         data._dst  = document.getElementById('nDst').checked;
-        data.name  = document.getElementById('nName').value.trim() || data.name || '';
+        data.name  = buildMuhurta ? 'Muhurta' : (document.getElementById('nName').value.trim() || data.name || '');
+        if (buildMuhurta) {
+          // Build Muhurta: nothing is saved here -- the editor opens on this
+          // unsaved chart; Save as (name prefilled "Muhurta ") keeps it.
+          currentChartId = null;
+          currentMuhurtaIdx = -1; updateMuhurtaNav(0);
+          document.getElementById('dlgNew').close();
+          ED.kind = 'muhurta'; ED.chartId = null; ED.name = '';
+          ED.cur = { date, time: ensureSeconds(time), lat, lon, tz, loc: atlasName,
+                     tzOverride: document.getElementById('nTzOverride').checked, dst: document.getElementById('nDst').checked };
+          ED.orig = { ...ED.cur }; ED.prev = prevView; ED.fresh = true;
+          ED.active = true;
+          editorEnter();
+          renderChart(data);
+          seedTransitFromBirth();
+          editorUi();
+          return;
+        }
         renderChart(data);
         seedTransitFromBirth();
         document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
@@ -3183,13 +3242,268 @@
           if (idx >= 0) { rec.id = charts[idx].id; charts[idx] = rec; } else { rec.id = genChartId(); charts.push(rec); }
           charts.sort((a,b) => a.name.localeCompare(b.name));
           setCharts(charts);
+          currentChartId = rec.id;
+        } else {
+          currentChartId = null;
         }
       } catch (err) {
         errEl.textContent = 'Error: ' + err.message;
       } finally {
-        btn.disabled = false; btn.textContent = 'Submit';
+        btn.disabled = false;
+        btn.textContent = document.getElementById('dlgNew').dataset.mode === 'muhurta' ? 'Start' : 'Submit';
       }
     }
+
+    // ═══════════════════════════════════════════════════
+    // Chart Editor (Charts > Editor, Charts > Build Muhurta) -- 2026-12-07
+    // ═══════════════════════════════════════════════════
+    // Edits the chart on screen in place (Chart view only): the transit
+    // control bar switches to driving the chart's own date/time/place, every
+    // panel follows live, and Save / Save as / Close decide what is kept.
+    //  kind 'chart'   -- a saved chart: Save overwrites it, Save as copies it
+    //                    (rectification)
+    //  kind 'muhurta' -- Build Muhurta, or a Muhurta search result: Save as
+    //                    only, name prefilled "Muhurta "
+    //  kind 'unsaved' -- any other unsaved chart: Save as only
+    // The chart's time zone follows its atlas location's IANA zone for the
+    // date (DST included), unless the chart has a manual UTC override.
+    // (currentChartId and ED are declared at the top of the script, since
+    // renderChart and the transit bar code read them.)
+
+    function localNow() {
+      const now = new Date(), pad = n => String(n).padStart(2, '0');
+      return { date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+               time: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}` };
+    }
+
+    function openEditor() {
+      if (!lastData || ED.active) return;
+      const bd = lastData.birth_data || {};
+      const isMuh = currentMuhurtaIdx >= 0;
+      const rec = !isMuh && currentChartId ? getCharts().find(c => c.id === currentChartId) : null;
+      ED.kind = rec ? 'chart' : (isMuh ? 'muhurta' : 'unsaved');
+      ED.chartId = rec ? rec.id : null;
+      ED.name = rec ? rec.name : (isMuh ? '' : (lastData.name || ''));
+      ED.cur = rec
+        ? { date: rec.date, time: ensureSeconds(String(rec.time)), lat: parseFloat(rec.lat), lon: parseFloat(rec.lon), tz: parseFloat(rec.tz),
+            loc: String(rec.locationName || '').trim(), tzOverride: !!rec.tzOverride, dst: !!rec.dst }
+        : { date: bd.date, time: ensureSeconds(String(bd.time)), lat: parseFloat(bd.latitude), lon: parseFloat(bd.longitude),
+            tz: parseFloat(bd.timezone_offset), loc: lastData._locName || '', tzOverride: false, dst: !!lastData._dst };
+      ED.orig = { ...ED.cur };
+      ED.prev = { data: lastData, muhIdx: currentMuhurtaIdx };
+      ED.fresh = false;
+      if (isMuh) { currentMuhurtaIdx = -1; updateMuhurtaNav(0); }
+      ED.active = true;
+      editorEnter();
+      editorRender();
+    }
+
+    function openBuildMuhurta() {
+      if (!editorGuard()) return;
+      openNewDialog();
+      newDialogMode('muhurta');
+      const now = localNow();
+      document.getElementById('nDate').value = now.date;
+      document.getElementById('nTime').value = now.time;
+      document.getElementById('nAtlas').value = '';
+      for (const id of ['nLat', 'nLon']) document.getElementById(id).value = '';
+      document.getElementById('nTzWarn').style.display = 'none';
+    }
+
+    // The New Chart dialog doubles as Build Muhurta's start form: no name
+    // field (the name is asked on Save as), "Start" instead of "Submit".
+    function newDialogMode(mode) {
+      const dlg = document.getElementById('dlgNew');
+      dlg.dataset.mode = mode;
+      document.getElementById('nName').closest('.f-group').style.display = mode === 'muhurta' ? 'none' : '';
+      document.getElementById('newSubmitBtn').textContent = mode === 'muhurta' ? 'Start' : 'Submit';
+      if (mode === 'muhurta') {
+        document.getElementById('dlgNewTitle').textContent = 'Build Muhurta';
+        document.getElementById('nEditId').value = '';
+      }
+    }
+
+    // Chart view only while editing; the divisional Transit entry is off too.
+    function editorEnter() {
+      chartViewMode = 'chart';
+      const tdlg = document.getElementById('dlgTransits'); if (tdlg && tdlg.open) tdlg.close();
+      document.querySelectorAll('#viewSwitch .tb-btn').forEach(b => { b.disabled = true; b.title = 'Close the editor to change view'; });
+      syncViewSwitch();
+      const sel = document.getElementById('divChartSelect'), opt = document.getElementById('divChartTransitOpt');
+      if (sel && sel.value === 'Transit') sel.value = 'D9';
+      if (opt) opt.disabled = true;
+      document.getElementById('menuEditor').disabled = true;
+    }
+    function editorLeave() {
+      ED.active = false;
+      const tips = { chart: 'Natal chart', transits: 'Transit planets on the natal houses', both: 'Chart & Transits' };
+      document.querySelectorAll('#viewSwitch .tb-btn').forEach(b => { b.disabled = false; b.title = tips[b.dataset.view] || ''; });
+      const opt = document.getElementById('divChartTransitOpt'); if (opt) opt.disabled = false;
+      document.getElementById('menuEditor').disabled = !lastData;
+      updateTransitToolbarControls();
+    }
+
+    function editorDirty() {
+      if (!ED.active || !ED.cur) return false;
+      if (ED.fresh) return true;   // Build Muhurta: nothing saved yet
+      const a = ED.cur, b = ED.orig;
+      return a.date !== b.date || a.time !== b.time || a.loc !== b.loc || a.tz !== b.tz
+          || a.lat.toFixed(4) !== b.lat.toFixed(4) || a.lon.toFixed(4) !== b.lon.toFixed(4);
+    }
+
+    function editorUi() {
+      const t = ED.kind === 'chart' ? `Editing: ${ED.name}`
+              : ED.kind === 'muhurta' ? 'Building Muhurta' : `Editing: ${ED.name || 'unsaved chart'}`;
+      document.getElementById('trEditTitle').textContent = t;
+      document.getElementById('trEditSave').style.display = ED.kind === 'chart' ? '' : 'none';
+      document.getElementById('trEditSave').disabled = !editorDirty();
+      document.getElementById('trEditClose').textContent = editorDirty() ? 'Cancel' : 'Close';
+      updateTransitToolbarControls();
+    }
+
+    // Time zone for the current date and place: the location's IANA zone
+    // (when it agrees with the stored offset), else its stored offset. A
+    // manual UTC override (New Chart's checkbox) is left alone.
+    function editorResolveTz() {
+      const c = ED.cur;
+      if (c.tzOverride) return;
+      const loc = getAtlas()[c.loc];
+      if (!loc) return;
+      if (loc.tzName && tzNameMatchesStored(loc.tzName, loc.tz, c.date)) {
+        try {
+          const y = c.date.slice(0, 4);
+          c.tz = getOffsetForDate(loc.tzName, c.date);
+          c.dst = c.tz > Math.min(getOffsetForDate(loc.tzName, y + '-01-15'), getOffsetForDate(loc.tzName, y + '-07-15'));
+          return;
+        } catch { /* fall through to the stored offset */ }
+      }
+      c.tz = parseFloat(loc.tz); c.dst = false;
+    }
+
+    function editorSet(patch, when) {
+      if (!ED.active) return;
+      Object.assign(ED.cur, patch);
+      if ('date' in patch) editorResolveTz();
+      editorRenderSoon(when !== 'soon');
+    }
+    function editorSetLoc(name) {
+      const loc = getAtlas()[name];
+      if (!ED.active || !loc) return;
+      Object.assign(ED.cur, { loc: name, lat: parseFloat(loc.lat), lon: parseFloat(loc.lon) });
+      editorResolveTz();
+      editorRenderSoon(true);
+    }
+    // Slider drags fire per step: coalesce like the transit scrubber does.
+    function editorRenderSoon(immediate) {
+      clearTimeout(ED.timer);
+      if (immediate) editorRender(); else ED.timer = setTimeout(editorRender, 180);
+    }
+
+    async function editorRender() {
+      if (!ED.active) return;
+      const id = ++ED.reqId, c = ED.cur;
+      document.getElementById('transitErrMsg').textContent = '';
+      try {
+        const res = await apiFetch('/api/v1/chart', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: c.date, time: c.time, latitude: c.lat, longitude: c.lon, timezone_offset: c.tz, include_analysis: true }) });
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        const data = await res.json();
+        if (id !== ED.reqId || !ED.active) return;   // a newer change superseded this one
+        if (c.loc) {
+          data._locName = c.loc;
+          const e = getAtlas()[c.loc];
+          if (e && e.tzName) data._tzName = e.tzName;
+        }
+        data._dst = c.dst;
+        data.name = ED.name || (ED.kind === 'muhurta' ? 'Muhurta' : '');
+        renderChart(data);
+        document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+        applyRawState();
+        editorUi();
+      } catch (err) {
+        if (id === ED.reqId) document.getElementById('transitErrMsg').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function addEditWatermark() {
+      const svg = document.getElementById('chart');
+      const polys = svg ? svg.querySelectorAll('polygon') : [];
+      if (!polys.length) return;
+      // After the house fills (or it'd be painted over), before the numbers
+      // and planets -- the same layering as the Transit watermark.
+      polys[polys.length - 1].after(svgEl('text', { x: '250', y: '235', 'font-size': '24', fill: getTheme().planetDim,
+        'font-family': 'monospace', 'text-anchor': 'middle', class: 'edit-watermark' }, 'Edit'));
+    }
+
+    function editorRecord() {
+      const c = ED.cur;
+      return { date: c.date, time: c.time, lat: c.lat.toFixed(4), lon: c.lon.toFixed(4), tz: c.tz,
+               locationName: c.loc || '', tzOverride: !!c.tzOverride, dst: !!c.dst };
+    }
+
+    function editorSave() {
+      if (!ED.active || ED.kind !== 'chart') return;
+      const charts = getCharts(), i = charts.findIndex(ch => ch.id === ED.chartId);
+      if (i < 0) { editorSaveAs(); return; }
+      charts[i] = { ...charts[i], ...editorRecord() };
+      setCharts(charts);
+      ED.orig = { ...ED.cur }; ED.fresh = false;
+      editorUi();
+    }
+
+    function editorSaveAs() {
+      if (!ED.active) return;
+      let name = ED.kind === 'muhurta' ? 'Muhurta ' : (ED.name || '');
+      for (;;) {
+        name = prompt('Save as a new chart named:', name);
+        if (name === null) return;
+        name = name.trim();
+        if (!name) return;
+        const taken = getCharts().some(ch => ch.name.toLowerCase() === name.toLowerCase());
+        if (!taken) break;
+        alert(`A chart named "${name}" already exists. Choose another name.`);
+      }
+      const rec = { name, ...editorRecord(), id: genChartId() };
+      const charts = getCharts();
+      charts.push(rec);
+      charts.sort((a, b) => a.name.localeCompare(b.name));
+      setCharts(charts);
+      // Carry on editing the new copy.
+      Object.assign(ED, { kind: 'chart', chartId: rec.id, name, orig: { ...ED.cur }, fresh: false });
+      currentChartId = rec.id;
+      if (lastData) { lastData.name = name; renderChart(lastData); }
+      editorUi();
+    }
+
+    // Close (nothing unsaved) or Cancel (discard, back to what was saved --
+    // or, for an unsaved chart, to what was on screen before).
+    function editorClose() {
+      if (!ED.active) return;
+      const dirty = editorDirty();
+      if (dirty && !confirm('Discard the unsaved changes?')) return;
+      clearTimeout(ED.timer); ED.reqId++;
+      const { chartId, prev } = ED;
+      editorLeave();
+      if (chartId) { if (dirty) loadChart(chartId); else renderChart(lastData); return; }
+      if (prev && prev.data) {
+        currentMuhurtaIdx = prev.muhIdx;
+        renderChart(prev.data, prev.muhIdx >= 0);
+        if (prev.muhIdx >= 0) updateMuhurtaNav((muhurtaRenderedResults.length ? muhurtaRenderedResults : getMuhurtaResults()).length);
+      } else {
+        renderChart(lastData);
+      }
+    }
+
+    // Anything that replaces the chart on screen asks first when the editor
+    // has unsaved changes. true = go ahead (editor closed), false = stay.
+    function editorGuard() {
+      if (!ED.active) return true;
+      if (editorDirty() && !confirm('The chart editor has unsaved changes. Discard them?')) return false;
+      clearTimeout(ED.timer); ED.reqId++;
+      editorLeave();
+      return true;
+    }
+    window.addEventListener('beforeunload', e => { if (editorDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
     // ═══════════════════════════════════════════════════
     // Open Chart dialog
@@ -3265,6 +3579,7 @@
 
     async function loadChart(id) {
       const c = getCharts().find(ch => ch.id === id); if (!c) return;
+      if (!editorGuard()) return;
       document.getElementById('dlgOpen').close();
       document.getElementById('errorMsg').textContent = '';
       try {
@@ -3292,6 +3607,7 @@
           }
         }
         data.name = c.name;
+        currentChartId = c.id;
         // Use saved dst if present; for older charts without it, compute from tzName
         if (c.dst !== undefined) {
           data._dst = c.dst;
@@ -3326,6 +3642,8 @@
 
     function editChart(id) {
       const c = getCharts().find(ch => ch.id === id); if (!c) return;
+      if (!editorGuard()) return;
+      newDialogMode('');
       document.getElementById('dlgOpen').close();
       rebuildNewAtlasSelect();
       document.getElementById('nEditId').value = c.id;
@@ -3384,6 +3702,8 @@
 
     let currentUserTestKey = null;
     function loadTestChart(idx) {
+      if (idx !== '' && idx !== 'build' && !editorGuard()) return;
+      if (idx !== '' && idx !== 'build') currentChartId = null;
       if (idx === '') return;
       if (idx === 'build') { openTestBuilder(); return; }
       if (idx.startsWith('utc:')) {
@@ -5692,6 +6012,8 @@
       // (as with the View menu they replaced).
       document.getElementById('viewSwitch').style.display = isMuhurtaResult ? 'none' : '';
       syncViewSwitch();
+      const edItem = document.getElementById('menuEditor');
+      edItem.disabled = ED.active; edItem.title = '';
       const eBtn = document.getElementById('ephemerisBtn');
       eBtn.disabled = isMuhurtaResult;
       eBtn.title = isMuhurtaResult ? 'Not available for a Muhurta result chart' : '';
@@ -5731,6 +6053,7 @@
         placeTransitBar();
         dashaScrollNow();
       });
+      if (ED.active) addEditWatermark();
     }
 
 
@@ -6135,7 +6458,13 @@
       // second list maintained alongside it would drift as locations are
       // added or removed.
       const trL = document.getElementById('trLoc'), tA = document.getElementById('tAtlas');
-      if (trL && tA) {
+      if (trL && ED.active) {
+        // Editor: the bar shows the chart's own moment and place.
+        trD.value = ED.cur.date; trT.value = ED.cur.time;
+        const all = sortedAtlasNames();
+        if (trL.dataset.filter) fillLocSelect(trL, locSearchMatches(trL.dataset.filter, all), all.length, ED.cur.loc);
+        else fillLocSelect(trL, all, null, ED.cur.loc);
+      } else if (trL && tA) {
         if (trL.dataset.filter) {
           // A location search is active: keep the list narrowed to it.
           const all = sortedAtlasNames();
@@ -6151,11 +6480,13 @@
     // dialog's canonical tDate/tTime and re-fetch, mirroring tDate/tTime's own
     // onchange handlers (tDate also re-resolves tz for DST; tTime doesn't).
     function trDateChanged() {
+      if (ED.active) { editorSet({ date: document.getElementById('trDate').value }); return; }
       document.getElementById('tDate').value = document.getElementById('trDate').value;
       transitUpdateTz();
       fetchAndRenderTransit();
     }
     function trTimeChanged() {
+      if (ED.active) { editorSet({ time: ensureSeconds(document.getElementById('trTime').value) }); return; }
       document.getElementById('tTime').value = document.getElementById('trTime').value;
       fetchAndRenderTransit();
     }
@@ -6165,6 +6496,7 @@
     // -- it fills tLat/tLon, re-resolves the tz for the transit date, and
     // fetches. The empty value is the "- pick a saved location -" placeholder.
     function trLocChanged() {
+      if (ED.active) { editorSetLoc(document.getElementById('trLoc').value); return; }
       const tA = document.getElementById('tAtlas');
       tA.value = document.getElementById('trLoc').value;
       if (!tA.value) return;
@@ -6184,6 +6516,15 @@
     let _trSliderBase = null;
 
     function trSliderInput() {
+      if (ED.active) {
+        if (!_trSliderBase) _trSliderBase = { date: ED.cur.date, time: ED.cur.time };
+        const n = parseInt(document.getElementById('trSlider').value, 10) || 0;
+        const moved = offsetTransitMoment(_trSliderBase, document.getElementById('trUnit').value, n);
+        document.getElementById('trDate').value = moved.date;
+        document.getElementById('trTime').value = moved.time;
+        editorSet(moved, 'soon');
+        return;
+      }
       const dateEl = document.getElementById('tDate'), timeEl = document.getElementById('tTime');
       if (!dateEl.value || !timeEl.value) return;
       if (!_trSliderBase) _trSliderBase = { date: dateEl.value, time: timeEl.value };
@@ -6201,6 +6542,7 @@
     function trSliderCommit() {
       _trSliderBase = null;
       document.getElementById('trSlider').value = 0;
+      if (ED.active) { editorRenderSoon(true); return; }
       trSliderFetchSoon(true);
     }
 
@@ -6224,6 +6566,7 @@
     // and re-fetch as a slider release (stepTransitField), so the two agree.
     function trStep(delta) {
       if (!lastData) return;
+      if (ED.active) { editorSet(offsetTransitMoment(ED.cur, document.getElementById('trUnit').value, delta)); return; }
       stepTransitField(document.getElementById('trUnit').value, delta);
     }
 
@@ -6268,8 +6611,10 @@
       const bar = document.getElementById('transitBar');
       if (!bar) return;
       const sel = document.getElementById('divChartSelect');
-      const show = chartViewMode === 'transits' || chartViewMode === 'both' || (sel && sel.value === 'Transit');
+      const show = ED.active || chartViewMode === 'transits' || chartViewMode === 'both' || (sel && sel.value === 'Transit');
       bar.style.display = show ? 'block' : 'none';
+      bar.classList.toggle('tr-editing', ED.active);
+      bar.classList.toggle('tr-dirty', ED.active && editorDirty());
       if (show) syncTransitToolbarFields();
       placeTransitBar();
     }
@@ -6281,6 +6626,7 @@
     // this bar has to work on a chart whose location was never saved to one.
     function setTransitToNow() {
       if (!lastData) return;
+      if (ED.active) { editorSet(localNow()); return; }
       setTransitNow();
       fetchAndRenderTransit();
     }
@@ -7102,7 +7448,9 @@
           { lat: parseFloat(loc.lat), lon: parseFloat(loc.lon), tz: parseFloat(loc.tz), tzName: loc.tzName || '' }, true);
         data._locName = r.loc;
         if (loc.tzName) data._tzName = loc.tzName;
+        if (!editorGuard()) return;
         currentMuhurtaIdx = idx;
+        currentChartId = null;
         document.getElementById('dlgMuhurta').close();
         renderChart(data, true);
         document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);

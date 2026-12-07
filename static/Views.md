@@ -10,3 +10,13 @@ The **Chart | Transits | Both** switch in the toolbar (shown once a chart is loa
 - **Ephemeris Report** (Tools menu) — a standalone planet-position table for a location and date range, independent of whatever chart is currently loaded. Useful for scanning planetary positions/speeds over a span of days without stepping through them one at a time.
 
 Once a Transits or Chart & Transits view is on screen (or the Divisional panel is set to Transit), a control bar appears directly below the chart (or above it, or under Dasha Periods &mdash; see Settings &gt; Transit Control Position): **Now**, the transit **time** and **date**, a **slider** and **&#9664; &#9654;** arrows that move the transit forward or back in **second / minute / hour / day / month / year** steps, and underneath it a **search** for saved locations and the transit **location** list. The transit date/time/location carries over from whatever was last set (or defaults to now and the chart's own location the first time). See the Transit Control help topic for details.
+
+### Chart Editor (Charts &gt; Editor)
+
+Changes the date, time and place of the chart on screen while you watch every panel &mdash; chart, divisional chart, Rashi Data, Dasha Periods and the Analysis popover &mdash; follow along. Useful for rectifying a birth time, or fine-tuning a Muhurta.
+
+- The transit control bar turns into the editor (teal edge, title *Editing: name*), wherever Settings &gt; Transit Control Position puts it, and the chart shows an **Edit** watermark. The editor works in the Chart view only; the Chart | Transits | Both switch is paused until you close it.
+- **Now**, the **time** and **date**, the **slider**, **&#9664; &#9654;** with the **unit** (second to year), the location **search** and **list** all change the chart itself. The UTC offset follows the location's time zone for the date, daylight saving included (unless the chart has a manual UTC override).
+- **Save** overwrites the saved chart. **Save as…** asks for a name and saves a new chart, leaving the original as it was &mdash; you then carry on editing the copy. **Cancel** throws the changes away and shows the saved chart again (it says **Close** when there is nothing unsaved).
+- Opening another chart, New Chart or Build Muhurta while there are unsaved changes asks first.
+
