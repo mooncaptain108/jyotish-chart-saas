@@ -158,7 +158,7 @@
       body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-fields-wrapper { padding:0; }
       body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-text { padding:0; }
     }
-    @media not (pointer: coarse) { #twTrDtCompactRow, #twAnTabGreenRow { display:none; } }
+    @media not (pointer: coarse) { #twTrDtCompactRow { display:none; } }
     #chart { display:block; width:min(88vw,88vh); height:auto; }
 
     /* ── Main row (chart + dasha panel) ── */
@@ -573,12 +573,13 @@
     /* Dialogs > Analysis bold: every line of the Analysis popover (Chart,
        Transits and Chart & Transits analyses all render into #analysisContent). */
     body.tw-analysis-bold #analysisContent, body.tw-analysis-bold #analysisContent * { font-weight:700; }
-    /* Interface Tweaks > Analysis tab labels green (mobile): unselected
-       Analysis tab labels green (the app's .c-green) instead of grey, so they
-       read as tappable on a phone. Dark theme and touch devices only. */
-    @media (pointer: coarse) {
-      body.tw-an-tab-green:not(.light) .an-tabs button:not(.active) { color:#70c070; }
-    }
+    /* Interface Tweaks > Analysis for Chart & Transits - Green Section
+       headers: the Transit over Natal / Natal over Transit / Transit over
+       Transit headings (.an-cross-head, brown by default) in the app's green
+       (.c-green), both themes, every device. (Replaced, 2026-12-07, a short-
+       lived tweak that greened the unselected tab labels -- a misread request.) */
+    body.tw-ct-hdr-green #analysisContent .an-section-head.an-cross-head { color:#70c070; }
+    body.light.tw-ct-hdr-green #analysisContent .an-section-head.an-cross-head { color:#206020; }
     /* Rashi Data degree/sign/nakshatra columns and Sunrise line: their colour
        is an inline style (planetDim), so the override needs !important. Sign
        glyphs inherit it (currentColor). */
@@ -978,7 +979,7 @@
         <span class="tw-group-title">Dialogs</span>
         <label class="stg-check"><input type="checkbox" id="chkTwAnalysisBold"> Analysis bold</label>
         <label class="stg-check"><input type="checkbox" id="chkTwAnalysisPlain"> Analysis text plain</label>
-        <label class="stg-check" id="twAnTabGreenRow"><input type="checkbox" id="chkTwAnTabGreen"> Analysis tab labels green (mobile, dark theme)</label>
+        <label class="stg-check"><input type="checkbox" id="chkTwCtHdrGreen"> Analysis for Chart &amp; Transits - Green Section headers</label>
       </div>
       <div class="tw-group">
         <span class="tw-group-title">Chart lines</span>
@@ -2268,6 +2269,9 @@
     // Each tweak is a body class + a '1'/'0' localStorage flag; the CSS does
     // the rest live. Only Panel labels white also needs a repaint, because
     // the SVG panel titles bake getTheme().chartTitle in at render time.
+    // Retired tab-label tweak (0.1.10, misread request): its setting must not
+    // turn into the new section-header one, so it's simply dropped.
+    localStorage.removeItem('jyotish_tw_an_tab_green');
     const TWEAKS = [
       { chk: 'chkTwPgBold',     key: 'jyotish_tw_pg_bold',     cls: 'tw-pg-bold' },
       { chk: 'chkTwPgWhite',    key: 'jyotish_tw_pg_white',    cls: 'tw-pg-white' },
@@ -2277,7 +2281,7 @@
       { chk: 'chkTwMenuBold',   key: 'jyotish_tw_menu_bold',   cls: 'tw-menu-bold' },
       { chk: 'chkTwAnalysisPlain', key: 'jyotish_tw_analysis_plain', cls: 'tw-analysis-plain' },
       { chk: 'chkTwAnalysisBold',  key: 'jyotish_tw_analysis_bold',  cls: 'tw-analysis-bold' },
-      { chk: 'chkTwAnTabGreen',    key: 'jyotish_tw_an_tab_green',    cls: 'tw-an-tab-green' },
+      { chk: 'chkTwCtHdrGreen',    key: 'jyotish_tw_ct_hdr_green',    cls: 'tw-ct-hdr-green' },
       { chk: 'chkTwPanelWhite', key: 'jyotish_tw_panel_white', cls: 'tw-panel-white', repaint: true },
       { chk: 'chkTwPanelBold',  key: 'jyotish_tw_panel_bold',  cls: 'tw-panel-bold' },
       { chk: 'chkTwDashaDateWhite', key: 'jyotish_tw_dasha_date_white', cls: 'tw-dasha-date-white' },
