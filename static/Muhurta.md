@@ -5,7 +5,7 @@ Review the Principles: https://yournetastrologer.com/muhurata_astrology.htm
 - There is a <b>Chart</b> button next to each candidate time sequence in the list that is generated.
 - When the <b>Chart</b> button is clicked the Muhurta dialog will close and the chart will be displayed.
 - Note the new item in the menu <b>< 1/10 ></b> for instance. Use this to review each chart in the sequence.
-- Click the Muhurta button again to review other candidates. The application will not forget the generated charts until the <b>Clear Results</b> button is clicked.
+- Choose Tools &gt; Muhurta again to review other candidates. The application will not forget the generated charts until the <b>Clear Results</b> button is clicked.
 <br>
 <br>
 <fieldset style="border: 2px solid white; padding: 20px;">

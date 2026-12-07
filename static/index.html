@@ -49,6 +49,17 @@
     .tb-btn:hover { background:#1e2a48; color:#e0e0e0; border-color:#1a4a80; }
     .tb-btn.active { background:#1e2a48; color:#c9a84c; border-color:#c9a84c; }
     .tb-btn:disabled { opacity:0.35; cursor:not-allowed; }
+    /* Chart view switch: one framed control with its own darker background
+       (so the three views read as one choice), borderless options in smaller
+       text inside it, the current view a raised gold block. Same height as
+       the toolbar buttons. */
+    .view-switch { display:inline-flex; align-items:center; gap:2px; padding:2px; background:#0b1120;
+                   border:1px solid #2a4a70; border-radius:6px; }
+    .view-switch .tb-btn { border:none; border-radius:4px; margin:0; padding:0.22rem 0.55rem; font-size:0.75rem; line-height:1.25; }
+    .view-switch .tb-btn:hover { border:none; }
+    .view-switch .tb-btn.on { background:#1e2a48; color:#c9a84c; font-weight:700; box-shadow:0 0 0 1px #c9a84c66; }
+    .tb-menu li button:disabled { opacity:0.35; cursor:not-allowed; }
+    .tb-menu li button:disabled:hover { background:transparent; color:#c0c0d0; }
     #drBtn { background:#1a3060; color:#ffffff; border-color:#3a5a90; font-weight:600; }
     #drBtn:hover { background:#22407a; border-color:#5a7ab0; }
     .tb-select { padding:0.35rem 0.5rem; background:transparent; color:#c0c0d0; border:1px solid #0f3460; border-radius:4px; font-size:0.85rem; cursor:pointer; width:auto; }
@@ -408,6 +419,9 @@
     body.light .tb-btn { color: #2a2a3e; border-color: #c0a870; }
     body.light .tb-btn:hover { background: #d8d0bc; color: #222240; border-color: #a09060; }
     body.light .tb-btn.active { background: #d8d0bc; color: #7a5808; border-color: #7a5808; }
+    body.light .view-switch { background:#e4d9bf; border-color:#a09060; }
+    body.light .view-switch .tb-btn.on { background:#faf6ec; color:#7a5808; box-shadow:0 0 0 1px #a0906099; }
+    body.light .tb-menu li button:disabled:hover { color:#2a2a3e; }
     body.light #drBtn { background:#ede8dc; color:#1a1a2e; border-color:#9a8a60; }
     body.light #drBtn:hover { background:#d8d0bc; border-color:#7a6a40; }
     body.light .tb-select { color: #2a2a3e; border-color: #c0a870; }
@@ -561,6 +575,9 @@
     body.tw-menu-bold .tb-menu li button { font-weight:600; color:#ffffff; }
     body.light.tw-menu-bold .toolbar .tb-btn, body.light.tw-menu-bold .toolbar .tb-select,
     body.light.tw-menu-bold .tb-menu li button { color:#1a1a2e; }
+    /* ...but the view switch's current view keeps its gold */
+    body.tw-menu-bold .toolbar .view-switch .tb-btn.on { color:#c9a84c; }
+    body.light.tw-menu-bold .toolbar .view-switch .tb-btn.on { color:#7a5808; }
     body.tw-panel-white #dashaShadowTitle, body.tw-panel-white #rashiTitle { color:#ffffff; }
     body.light.tw-panel-white #dashaShadowTitle, body.light.tw-panel-white #rashiTitle { color:#1a1a2e; }
     /* ...and, in Dasha Periods, the Now/Top buttons (bold, same size).
@@ -750,19 +767,22 @@
         <li><button onclick="openHelpCustomLoc(); closeAtlasMenu();">Custom Location</button></li>
       </ul>
     </div>
-    <div class="tb-dropdown" id="viewDropdown" style="display:none">
-      <button class="tb-btn" onclick="toggleViewMenu(event)">View &#9662;</button>
-      <ul class="tb-menu" id="viewMenu">
-        <li><button onclick="setChartViewMode('chart'); closeViewMenu();">Chart</button></li>
-        <li><button onclick="setChartViewMode('transits'); closeViewMenu();">Transits</button></li>
-        <li><button onclick="setChartViewMode('both'); closeViewMenu();">Chart &amp; Transits</button></li>
-        <li><hr></li>
-        <li><button onclick="openEphemerisDialog(); closeViewMenu();">Ephemeris Report</button></li>
-      </ul>
+    <!-- Chart view switch (replaced the View menu, 2026-12-07): always
+         visible once a chart is loaded, the current view highlighted. -->
+    <div class="view-switch" id="viewSwitch" role="group" aria-label="Chart view" style="display:none">
+      <button class="tb-btn" data-view="chart" title="Natal chart" onclick="setChartViewMode('chart')">Chart</button>
+      <button class="tb-btn" data-view="transits" title="Transit planets on the natal houses" onclick="setChartViewMode('transits')">Transits</button>
+      <button class="tb-btn" data-view="both" title="Chart &amp; Transits" onclick="setChartViewMode('both')">Both</button>
     </div>
     <div class="sep"></div>
     <button class="tb-btn" id="analysisBtn" onclick="openAnalysisDialog()" disabled>Analysis</button>
-    <button class="tb-btn" id="muhurtaBtn" onclick="openMuhurtaDialog()" disabled>Muhurta</button>
+    <div class="tb-dropdown" id="toolsDropdown">
+      <button class="tb-btn" id="toolsBtn" onclick="toggleToolsMenu(event)">Tools &#9662;</button>
+      <ul class="tb-menu" id="toolsMenu">
+        <li><button id="muhurtaBtn" onclick="openMuhurtaDialog(); closeToolsMenu();" title="Add a location in the Atlas first" disabled>Muhurta</button></li>
+        <li><button id="ephemerisBtn" onclick="openEphemerisDialog(); closeToolsMenu();" title="Load a chart first" disabled>Ephemeris Report</button></li>
+      </ul>
+    </div>
     <span id="muhurtaStatus" style="display:none;font-size:0.82rem;color:#a0c870;white-space:nowrap;margin-left:0.3rem;font-family:monospace;"></span>
     <div class="sep"></div>
     <div class="tb-dropdown" id="helpDropdown">
@@ -2098,7 +2118,7 @@
     function closeHelpMenu() {
       document.getElementById('helpMenu').classList.remove('open');
     }
-    document.addEventListener('click', function() { closeHelpMenu(); closeAtlasMenu(); closeChartsMenu(); closeViewMenu(); });
+    document.addEventListener('click', function() { closeHelpMenu(); closeAtlasMenu(); closeChartsMenu(); closeToolsMenu(); });
 
     let _helpMuhurtaMd = null, _helpCalcMd = null, _helpDataMd = null, _helpCustomLocMd = null, _helpTransitControlMd = null;
     let _notRecommendedMd = null;
@@ -2609,10 +2629,20 @@
       document.getElementById('chartsMenu').classList.remove('open');
     }
 
-    // View dropdown menu (Transit Views feature)
-    function toggleViewMenu(e) { toggleToolbarMenu(e, 'viewMenu'); }
-    function closeViewMenu() {
-      document.getElementById('viewMenu').classList.remove('open');
+    // Tools dropdown menu (Muhurta, Ephemeris Report)
+    function toggleToolsMenu(e) { toggleToolbarMenu(e, 'toolsMenu'); }
+    function closeToolsMenu() {
+      document.getElementById('toolsMenu').classList.remove('open');
+    }
+
+    // Highlights the current view in the toolbar's Chart / Transits / Both
+    // switch; called wherever chartViewMode changes.
+    function syncViewSwitch() {
+      document.querySelectorAll('#viewSwitch .tb-btn').forEach(b => {
+        const on = b.dataset.view === chartViewMode;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     }
 
     // Atlas dropdown menu
@@ -2683,7 +2713,9 @@
     function updateMenuState() {
       const hasLocs = Object.keys(getAtlas()).length > 0;
       document.getElementById('chartsBtn').disabled  = !hasLocs;
-      document.getElementById('muhurtaBtn').disabled = !hasLocs;
+      const mBtn = document.getElementById('muhurtaBtn');
+      mBtn.disabled = !hasLocs;
+      mBtn.title = hasLocs ? '' : 'Add a location in the Atlas first';
     }
 
     // Coordinates as stored (4 decimals, ~11 m): the duplicate test. Any
@@ -5656,9 +5688,13 @@
       _analysisBtnEl.title = _allPlanetsPresent ? '' : 'Analysis requires all 9 planets to be placed (this is a partial chart)';
       document.getElementById('editTestBtn').style.display = 'none';
       currentUserTestKey = null;
-      // View menu (Transit Views feature): never shown for muhurta result charts
-      const viewDropdown = document.getElementById('viewDropdown');
-      if (viewDropdown) viewDropdown.style.display = isMuhurtaResult ? 'none' : '';
+      // View switch and Ephemeris Report: not for muhurta result charts
+      // (as with the View menu they replaced).
+      document.getElementById('viewSwitch').style.display = isMuhurtaResult ? 'none' : '';
+      syncViewSwitch();
+      const eBtn = document.getElementById('ephemerisBtn');
+      eBtn.disabled = isMuhurtaResult;
+      eBtn.title = isMuhurtaResult ? 'Not available for a Muhurta result chart' : '';
       // Set the view-mode flag and close the Transits popover directly
       // (not via setChartViewMode('chart'), which would call back into
       // renderChart(lastData, currentMuhurtaIdx >= 0) -- since lastData
@@ -5667,6 +5703,7 @@
       // branch forever, blowing the call stack).
       if (isMuhurtaResult) {
         chartViewMode = 'chart';
+        syncViewSwitch();
         const _transitsDlg = document.getElementById('dlgTransits');
         if (_transitsDlg && _transitsDlg.open) _transitsDlg.close();
       }
@@ -6251,6 +6288,7 @@
     function setChartViewMode(mode) {
       if (!lastData) return;
       chartViewMode = mode;
+      syncViewSwitch();
       updateTransitToolbarControls();
       if (mode === 'chart') {
         const dlg = document.getElementById('dlgTransits');
