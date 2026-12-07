@@ -301,7 +301,8 @@
     /* New Chart saved-location search, above the Location (atlas) list. */
     .loc-search-row { display:flex; gap:0.4rem; align-items:center; margin-bottom:0.4rem; }
     #nLocSearch { flex:1 1 auto; width:auto; min-width:0; }
-    #chartSearchStatus { font-size:0.82rem; color:#a0a0b0; margin:-0.3rem 0 0.6rem; }
+    #chartSearchStatus, #atlasSearchStatus { font-size:0.82rem; color:#a0a0b0; margin:-0.3rem 0 0.6rem; }
+    #atlasSearchBox { flex:1 1 auto; width:auto; min-width:0; }
     .chart-list, .atlas-list { width:100%; border-collapse:collapse; font-size:0.85rem; }
     .chart-list th, .atlas-list th { text-align:left; color:#a0a0b0; font-weight:normal; padding:0.3rem 0.5rem; border-bottom:1px solid #0f3460; }
     .chart-list td, .atlas-list td { padding:0.4rem 0.5rem; border-bottom:1px solid #182038; vertical-align:middle; }
@@ -499,7 +500,7 @@
     body.light .chart-list td, body.light .atlas-list td { border-bottom-color: #d8d0bc; }
     body.light .chart-list tr.data-row:hover td { background: #e8e2d0; }
     body.light .no-records { color: #7a7890; }
-    body.light #chartSearchStatus { color: #5a5860; }
+    body.light #chartSearchStatus, body.light #atlasSearchStatus { color: #5a5860; }
     body.light .an-lagna { color: #5a5860; border-bottom-color: #c0a870; }
     body.light .an-planet { border-left-color: #a09060; }
     body.light .an-section-head { color: #5a5860; border-bottom-color: #c0a870; }
@@ -1450,6 +1451,15 @@
       <button class="dlg-close-x" onclick="document.getElementById('dlgAtlasLocations').close()">✕</button>
     </div>
     <div class="dlg-body">
+      <!-- Same pattern as the Chart Library search: narrows the list on
+           Search / Enter, every word must appear in the name or coordinates. -->
+      <div class="chart-search-row">
+        <input type="text" id="atlasSearchBox" placeholder="Search name or coordinates…" enterkeyhint="search" autocomplete="off"
+               onkeydown="if (event.key === 'Enter') { event.preventDefault(); searchAtlasList(); }">
+        <button class="btn-sec" onclick="searchAtlasList()">Search</button>
+        <button class="btn-sec" id="atlasSearchClearBtn" style="display:none" onclick="clearAtlasSearch()">Clear</button>
+      </div>
+      <p id="atlasSearchStatus" style="display:none"></p>
       <div id="atlasListWrap" style="max-height:55vh;overflow-y:auto;"></div>
     </div>
     <div class="dlg-footer">
@@ -2619,19 +2629,49 @@
       document.getElementById('aGeoStatus').textContent = '';
       document.getElementById('dlgAtlasNew').showModal();
     }
-    function openAtlasLocationsDialog() { rebuildAtlasList(); document.getElementById('dlgAtlasLocations').showModal(); }
+    function openAtlasLocationsDialog() { clearAtlasSearch(); document.getElementById('dlgAtlasLocations').showModal(); }
+
+    // Atlas > Locations search. The applied query (set by Search / Enter,
+    // not by typing) stays in force across rebuilds -- Edit, Delete, Tidy up
+    // and saves all call rebuildAtlasList() -- until Clear or the dialog is
+    // reopened. Matches every word against "name lat lon" (case ignored), so
+    // coordinates find entries too, e.g. "45.52".
+    let atlasListQuery = '';
+    function searchAtlasList() {
+      atlasListQuery = document.getElementById('atlasSearchBox').value.trim();
+      rebuildAtlasList();
+    }
+    function clearAtlasSearch() {
+      atlasListQuery = '';
+      document.getElementById('atlasSearchBox').value = '';
+      rebuildAtlasList();
+    }
 
     function rebuildAtlasList() {
       const atlas = getAtlas();
-      const names = Object.keys(atlas).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
+      const all = sortedAtlasNames();
+      const tokens = atlasListQuery.toLowerCase().split(/\s+/).filter(Boolean);
+      const names = tokens.length
+        ? all.filter(n => { const h = `${n} ${atlas[n].lat} ${atlas[n].lon}`.toLowerCase(); return tokens.every(t => h.includes(t)); })
+        : all;
       const wrap = document.getElementById('atlasListWrap');
-      if (!names.length) { wrap.innerHTML = '<p class="no-records">No locations saved yet.</p>'; return; }
+      const statusEl = document.getElementById('atlasSearchStatus');
+      document.getElementById('atlasSearchClearBtn').style.display = tokens.length ? '' : 'none';
+      statusEl.style.display = tokens.length ? '' : 'none';
+      if (tokens.length) statusEl.textContent = `${names.length} of ${all.length} ${all.length === 1 ? 'location matches' : 'locations match'}.`;
+      if (!names.length) {
+        wrap.innerHTML = `<p class="no-records">${tokens.length ? 'No locations match that search.' : 'No locations saved yet.'}</p>`;
+        return;
+      }
+      // The name travels in data-name, not inside the onclick JS: esc()'s
+      // &#39; is decoded back to ' before the handler runs, so a name like
+      // "Coeur d'Alene" used to break its Edit/Del buttons.
       let html = '<table class="atlas-list"><thead><tr><th>Name</th><th>Lat</th><th>Lon</th><th>TZ</th><th></th></tr></thead><tbody>';
       for (const n of names) {
         const loc = atlas[n];
-        html += `<tr><td>${esc(n)}</td><td>${loc.lat}</td><td>${loc.lon}</td><td>${loc.tz}</td>
-          <td><button class="btn-sec" style="font-size:0.88rem;padding:0.25rem 0.55rem;margin-right:0.25rem" onclick="atlasEdit('${esc(n)}')">Edit</button>
-              <button class="btn-danger" onclick="atlasDelete('${esc(n)}')">Del</button></td></tr>`;
+        html += `<tr data-name="${esc(n)}"><td>${esc(n)}</td><td>${esc(loc.lat)}</td><td>${esc(loc.lon)}</td><td>${esc(loc.tz)}</td>
+          <td><button class="btn-sec" style="font-size:0.88rem;padding:0.25rem 0.55rem;margin-right:0.25rem" onclick="atlasEdit(this.closest('tr').dataset.name)">Edit</button>
+              <button class="btn-danger" onclick="atlasDelete(this.closest('tr').dataset.name)">Del</button></td></tr>`;
       }
       wrap.innerHTML = html + '</tbody></table>';
     }
