@@ -6,7 +6,7 @@ Review the Principles: https://yournetastrologer.com/muhurata_astrology.htm
 - When the <b>Chart</b> button is clicked the Muhurta dialog will close and the chart will be displayed.
 - Note the new item in the menu <b>< 1/10 ></b> for instance. Use this to review each chart in the sequence.
 - Choose Tools &gt; Muhurta again to review other candidates.
-- To adjust a candidate beyond what the search allows, open it and choose **Charts &gt; Editor**: step the time, date or place and every panel follows. **Save as…** keeps it as a chart (the name starts with "Muhurta " &mdash; add to it or change it as you like); **Cancel** returns to the search result.
+- To adjust a candidate beyond what the search allows, open it and choose **Charts &gt; Editor**: step the time and date with the slider or arrows, or pick another place, and every panel follows. **Save as…** keeps it as a chart (the name starts with "Muhurta " &mdash; add to it or change it as you like); **Cancel** returns to the search result.
 - **Charts &gt; Build Muhurta** starts a Muhurta by hand: the date and time are set to now, you pick the location, press **Start**, and the editor opens on that moment. Nothing is saved until you use **Save as…**. The application will not forget the generated charts until the <b>Clear Results</b> button is clicked.
 <br>
 <br>

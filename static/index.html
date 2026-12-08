@@ -96,13 +96,23 @@
     #transitBar { display:none; width:0; min-width:100%; padding:0.5rem 0 0.25rem; }
     #transitBar .tr-row { display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; }
     #transitBar .tr-row + .tr-row { margin-top:0.35rem; }
-    #transitBar input[type="date"], #transitBar input[type="time"], #transitBar select {
+    #transitBar select {
       padding:0.35rem 0.5rem; font-size:0.9rem; background:#162040;
       border:1px solid #0f3460; border-radius:4px; color:#e0e0e0; cursor:pointer;
     }
-    #transitBar #trDate { flex:none; width:9rem; }
-    #transitBar #trTime { flex:none; width:9.5rem; }
-    #transitBar #trUnit { flex:none; width:7rem; }
+    /* No Time/Date inputs (end-user request 2026-12-08): #trMoment shows the
+       moment read-only, and the slider / arrows move it in the unit picked on
+       #trUnitSw, every unit in view. Exact entry stays in the Transits
+       Control dialog. */
+    #transitBar .tr-moment { flex:none; font-family:monospace; font-size:0.9rem; color:#e0e0e0; white-space:nowrap; }
+    body.light #transitBar .tr-moment { color:#2a2a30; }
+    #transitBar .tr-unit-sw { flex:none; }
+    #transitBar .tr-unit-sw { max-width:100%; box-sizing:border-box; }
+    #transitBar .tr-unit-sw .tb-btn { padding:0.3rem 0.4rem; font-size:0.8rem; }
+    #transitBar.tr-stacked .tr-moment { text-align:center; font-size:0.8rem; }
+    /* Stacked under Dasha: two rows of three, the panel's width. */
+    #transitBar.tr-stacked .tr-unit-sw { display:grid; grid-template-columns:repeat(3, 1fr); width:100%; box-sizing:border-box; }
+    #transitBar.tr-stacked .tr-unit-sw .tb-btn { padding:0.3rem 0.1rem; font-size:0.74rem; min-width:0; }
     #transitBar #trLoc  { flex:1 1 16rem; min-width:0; max-width:30rem; }
     /* Saved-location search above #trLoc (runLocSearch): field + Search +
        Clear kept on one line in every layout, as one group like .tr-scrub.
@@ -110,9 +120,12 @@
     #transitBar .tr-ls { flex:1 1 16rem; min-width:0; max-width:30rem; display:flex; align-items:center; gap:0.4rem; }
     #transitBar #trLocSearch { flex:1 1 auto; width:auto; min-width:0; padding:0.35rem 0.5rem; font-size:0.9rem;
       background:#162040; border:1px solid #0f3460; border-radius:4px; color:#e0e0e0; }
-    /* Slider ◀ ▶ unit wrap as one group, so the unit list stays beside the
-       arrows that use it. ◀ ▶ are finger-sized. */
-    #transitBar .tr-scrub { flex:1 1 20rem; min-width:0; display:flex; align-items:center; gap:0.4rem; }
+    /* Unit switch, slider and ◀ ▶ wrap as one group, so the units stay
+       beside the controls that use them; when it is too narrow for one line
+       the slider and ◀ ▶ (.tr-slide) drop below the units together.
+       ◀ ▶ are finger-sized. */
+    #transitBar .tr-scrub { flex:1 1 20rem; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem; }
+    #transitBar .tr-slide { flex:1 1 14rem; min-width:0; display:flex; align-items:center; gap:0.4rem; }
     /* ◀ ▶ stay side by side, also when stacked */
     #transitBar .tr-steps { flex:none; display:flex; gap:0.3rem; }
     #transitBar .tr-steps .tb-btn { min-width:2.6rem; padding:0.35rem 0.6rem; }
@@ -146,49 +159,11 @@
     #transitBar.tr-above { padding:0 0 0.5rem; }
     #dashaPanel > #transitBar { flex:none; padding:0.5rem 0 0; }
     #transitBar.tr-stacked .tr-row { flex-direction:column; align-items:stretch; }
-    #transitBar.tr-stacked #trDate, #transitBar.tr-stacked #trTime,
-    #transitBar.tr-stacked #trUnit, #transitBar.tr-stacked #trLoc,
+    #transitBar.tr-stacked #trLoc,
     #transitBar.tr-stacked .tr-ls { flex:none; width:100%; max-width:none; }
     #transitBar.tr-stacked #trSlider { flex:none; width:100%; margin:0; }
-    #transitBar.tr-stacked .tr-scrub { flex:none; flex-direction:column; align-items:stretch; }
+    #transitBar.tr-stacked .tr-scrub, #transitBar.tr-stacked .tr-slide { flex:none; flex-direction:column; align-items:stretch; }
     #transitBar.tr-stacked .tr-steps .tb-btn { flex:1; }
-    /* Time + Date wrapper: no box of its own unless the tweak below uses it. */
-    #transitBar .tr-dt { display:contents; }
-    /* Interface Tweaks > Transit Control compressed view (mobile): when the
-       bar is stacked under Dasha Periods on a touch device, Time and Date
-       share one row, smaller and without the picker icons (tapping the field
-       opens the phone's picker anyway), and so do Unit and Location (Unit
-       only as wide as its longest entry). .tr-body becomes one wrapping flex
-       box with the rows and the scrub group flattened into it, so Unit (end
-       of row 1) and Location (row 2) can sit side by side. No effect with a
-       mouse. */
-    @media (pointer: coarse) {
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-body { display:flex; flex-wrap:wrap; gap:0.4rem 0.2rem; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-row,
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-scrub { display:contents; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-body > * > *:not(.tr-scrub),
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-scrub > *:not(#trUnit) { flex:0 0 100%; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trUnit,
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trLoc { padding:0.25rem 0.1rem; font-size:0.68rem; letter-spacing:-0.03em; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trUnit { flex:none; width:auto; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trLoc { flex:1 1 0; width:auto; min-width:0; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trLocSearch,
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-ls .tb-btn { padding:0.25rem 0.4rem; font-size:0.68rem; }
-      /* The location search row comes between Unit (end of the scrub group)
-         and Location in the page; reorder so search sits above the Unit +
-         Location pair instead of splitting it. */
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-ls { order:1; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trUnit,
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trLoc { order:2; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt { display:flex; gap:0.2rem; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trTime,
-      body.tw-tr-dt-compact #transitBar.tr-stacked #trDate { flex:1 1 0; width:auto; min-width:0; padding:0.25rem 0.1rem; font-size:0.68rem; letter-spacing:-0.03em; text-align:center; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-calendar-picker-indicator { display:none; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit,
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-fields-wrapper { padding:0; }
-      body.tw-tr-dt-compact #transitBar.tr-stacked .tr-dt input::-webkit-datetime-edit-text { padding:0; }
-    }
-    @media not (pointer: coarse) { #twTrDtCompactRow { display:none; } }
     #chart { display:block; width:min(88vw,88vh); height:auto; }
 
     /* ── Main row (chart + dasha panel) ── */
@@ -868,26 +843,28 @@
       <div class="tr-body">
       <div class="tr-row">
         <button class="tb-btn" id="trNowBtn" onclick="setTransitToNow()" title="Set the transit to the current date &amp; time">Now</button>
-        <span class="tr-dt">
-          <input type="time" id="trTime" step="1" title="Transit time" onchange="trTimeChanged()">
-          <input type="date" id="trDate" title="Transit date" onchange="trDateChanged()">
-        </span>
+        <!-- The moment shown, read-only: the slider and arrows move it. -->
+        <span id="trMoment" class="tr-moment" title="Date and time shown -- move it with the slider or arrows, in the unit selected"></span>
         <span class="tr-scrub">
+          <!-- Unit for the slider and arrows, every choice in view (the
+               toolbar's Chart | Transits | Both look). -->
+          <span class="view-switch tr-unit-sw" id="trUnitSw" role="group" aria-label="Unit the slider and arrows move by">
+            <button class="tb-btn" data-unit="second" onclick="setTrUnit('second')">Sec</button>
+            <button class="tb-btn" data-unit="minute" onclick="setTrUnit('minute')">Min</button>
+            <button class="tb-btn" data-unit="hour" onclick="setTrUnit('hour')">Hour</button>
+            <button class="tb-btn on" data-unit="day" onclick="setTrUnit('day')">Day</button>
+            <button class="tb-btn" data-unit="month" onclick="setTrUnit('month')">Month</button>
+            <button class="tb-btn" data-unit="year" onclick="setTrUnit('year')">Year</button>
+          </span>
+          <span class="tr-slide">
           <input type="range" id="trSlider" min="-10" max="10" step="1" value="0"
-                 title="Drag right to move the transit forward, left to move it back, in units of the list alongside. Springs back to centre on release, so it can be dragged again without limit."
+                 title="Drag right to move the transit forward, left to move it back, in the unit selected above. Springs back to centre on release, so it can be dragged again without limit."
                  oninput="trSliderInput()" onchange="trSliderCommit()">
           <span class="tr-steps">
             <button class="tb-btn" id="trPrevBtn" onclick="trStep(-1)" title="Move the transit back one unit">&#9664;</button>
             <button class="tb-btn" id="trNextBtn" onclick="trStep(1)" title="Move the transit forward one unit">&#9654;</button>
           </span>
-          <select id="trUnit" title="Unit the slider and arrows move the transit by">
-            <option value="second">Second</option>
-            <option value="minute">Minute</option>
-            <option value="hour">Hour</option>
-            <option value="day" selected>Day</option>
-            <option value="month">Month</option>
-            <option value="year">Year</option>
-          </select>
+          </span>
         </span>
       </div>
       <div class="tr-row">
@@ -1026,7 +1003,6 @@
         <label class="stg-check"><input type="checkbox" id="chkTwDashaSlashWhite"> Dasha Periods slash white</label>
         <label class="stg-check"><input type="checkbox" id="chkTwRashiNakWhite"> Rashi Data text white (degrees, signs, Nakshatra, Sunrise)</label>
         <label class="stg-check"><input type="checkbox" id="chkTwTransitNoSpace"> Transit View text: remove all spaces</label>
-        <label class="stg-check" id="twTrDtCompactRow"><input type="checkbox" id="chkTwTrDtCompact"> Transit Control compressed view (mobile)</label>
       </div>
       <div class="tw-group">
         <span class="tw-group-title">Dialogs</span>
@@ -2345,8 +2321,6 @@
       { chk: 'chkTwDashaSlashWhite', key: 'jyotish_tw_dasha_slash_white', cls: 'tw-dasha-slash-white' },
       { chk: 'chkTwRashiNakWhite', key: 'jyotish_tw_rashi_nak_white', cls: 'tw-rashi-nak-white' },
       { chk: 'chkTwTransitNoSpace', key: 'jyotish_tw_transit_nospace', cls: 'tw-transit-nospace', repaint: true },
-      // Changes the transit bar's height under Dasha Periods, so the panel is re-sized.
-      { chk: 'chkTwTrDtCompact', key: 'jyotish_tw_tr_dt_compact', cls: 'tw-tr-dt-compact', repaint: true },
       { chk: 'chkTwLinesWhite', key: 'jyotish_tw_lines_white', cls: 'tw-lines-white' },
       { chk: 'chkTwLinesBold',  key: 'jyotish_tw_lines_bold',  cls: 'tw-lines-bold' },
     ];
@@ -2359,6 +2333,9 @@
         if (localStorage.getItem(k) === null) localStorage.setItem(k, '1');
     }
     localStorage.removeItem(CHART_BOLD_KEY);
+    // Transit Control compressed view (mobile) retired 2026-12-08 with the
+    // bar's Time/Date inputs and Unit dropdown it compressed.
+    localStorage.removeItem('jyotish_tw_tr_dt_compact');
     // Dasha dates were briefly part of Panel labels white (900ba81); give
     // anyone who had that on the new separate switch once, so nothing changes.
     if (localStorage.getItem('jyotish_tw_dasha_date_white') === null && localStorage.getItem('jyotish_tw_panel_white') === '1') {
@@ -3383,6 +3360,7 @@
     function editorSet(patch, when) {
       if (!ED.active) return;
       Object.assign(ED.cur, patch);
+      updateTrMoment();
       if ('date' in patch) editorResolveTz();
       editorRenderSoon(when !== 'soon');
     }
@@ -6443,16 +6421,31 @@
       }
     }
 
-    // Copies the Transits Control dialog's Date/Time/Location (tDate/tTime/
-    // tAtlas -- the canonical fields) into #transitBar's mirrors of them, so
-    // the two stay in sync no matter which one last changed. Args are optional
-    // (fetchAndRenderTransit already has the values in hand); omit to read
-    // straight from tDate/tTime instead (e.g. when just toggling visibility).
+    // Unit the slider and ◀ ▶ move by, picked on #trUnitSw.
+    let _trUnit = 'day';
+    function trUnit() { return _trUnit; }
+    function setTrUnit(unit) {
+      _trUnit = unit;
+      document.querySelectorAll('#trUnitSw .tb-btn').forEach(b => b.classList.toggle('on', b.dataset.unit === unit));
+    }
+
+    // #trMoment: the moment the bar is on, read-only -- the editor's own
+    // moment while it is open, else the Transits Control dialog's canonical
+    // tDate/tTime (or the values handed in, which fetchAndRenderTransit
+    // already has).
+    function updateTrMoment(date, time) {
+      const el = document.getElementById('trMoment');
+      if (!el) return;
+      const d = ED.active ? ED.cur.date : (date !== undefined ? date : document.getElementById('tDate').value);
+      const t = ED.active ? ED.cur.time : (time !== undefined ? time : document.getElementById('tTime').value);
+      el.textContent = d && t ? d + '  ' + ensureSeconds(t) : '—';
+    }
+
+    // Brings #transitBar up to date with the Transits Control dialog
+    // (tDate/tTime/tAtlas, the canonical fields) or, while editing, with the
+    // editor's chart. Args are optional; omit to read tDate/tTime.
     function syncTransitToolbarFields(date, time) {
-      const trD = document.getElementById('trDate'), trT = document.getElementById('trTime');
-      if (!trD || !trT) return;
-      trD.value = date !== undefined ? date : document.getElementById('tDate').value;
-      trT.value = time !== undefined ? time : document.getElementById('tTime').value;
+      updateTrMoment(date, time);
       // trLoc's options are copied from tAtlas rather than built separately:
       // rebuildTransitAtlasSelect() refills tAtlas on every chart load, and a
       // second list maintained alongside it would drift as locations are
@@ -6460,7 +6453,6 @@
       const trL = document.getElementById('trLoc'), tA = document.getElementById('tAtlas');
       if (trL && ED.active) {
         // Editor: the bar shows the chart's own moment and place.
-        trD.value = ED.cur.date; trT.value = ED.cur.time;
         const all = sortedAtlasNames();
         if (trL.dataset.filter) fillLocSelect(trL, locSearchMatches(trL.dataset.filter, all), all.length, ED.cur.loc);
         else fillLocSelect(trL, all, null, ED.cur.loc);
@@ -6474,21 +6466,6 @@
           trL.value = tA.value;
         }
       }
-    }
-
-    // #transitBar's Date/Time inputs changed directly -- push into the
-    // dialog's canonical tDate/tTime and re-fetch, mirroring tDate/tTime's own
-    // onchange handlers (tDate also re-resolves tz for DST; tTime doesn't).
-    function trDateChanged() {
-      if (ED.active) { editorSet({ date: document.getElementById('trDate').value }); return; }
-      document.getElementById('tDate').value = document.getElementById('trDate').value;
-      transitUpdateTz();
-      fetchAndRenderTransit();
-    }
-    function trTimeChanged() {
-      if (ED.active) { editorSet({ time: ensureSeconds(document.getElementById('trTime').value) }); return; }
-      document.getElementById('tTime').value = document.getElementById('trTime').value;
-      fetchAndRenderTransit();
     }
 
     // #transitBar's location dropdown is a mirror of the Transits Control
@@ -6519,17 +6496,14 @@
       if (ED.active) {
         if (!_trSliderBase) _trSliderBase = { date: ED.cur.date, time: ED.cur.time };
         const n = parseInt(document.getElementById('trSlider').value, 10) || 0;
-        const moved = offsetTransitMoment(_trSliderBase, document.getElementById('trUnit').value, n);
-        document.getElementById('trDate').value = moved.date;
-        document.getElementById('trTime').value = moved.time;
-        editorSet(moved, 'soon');
+        editorSet(offsetTransitMoment(_trSliderBase, trUnit(), n), 'soon');
         return;
       }
       const dateEl = document.getElementById('tDate'), timeEl = document.getElementById('tTime');
       if (!dateEl.value || !timeEl.value) return;
       if (!_trSliderBase) _trSliderBase = { date: dateEl.value, time: timeEl.value };
       const n = parseInt(document.getElementById('trSlider').value, 10) || 0;
-      const moved = offsetTransitMoment(_trSliderBase, document.getElementById('trUnit').value, n);
+      const moved = offsetTransitMoment(_trSliderBase, trUnit(), n);
       dateEl.value = moved.date;
       timeEl.value = moved.time;
       syncTransitToolbarFields(moved.date, moved.time);
@@ -6566,8 +6540,8 @@
     // and re-fetch as a slider release (stepTransitField), so the two agree.
     function trStep(delta) {
       if (!lastData) return;
-      if (ED.active) { editorSet(offsetTransitMoment(ED.cur, document.getElementById('trUnit').value, delta)); return; }
-      stepTransitField(document.getElementById('trUnit').value, delta);
+      if (ED.active) { editorSet(offsetTransitMoment(ED.cur, trUnit(), delta)); return; }
+      stepTransitField(trUnit(), delta);
     }
 
     // Shows #transitBar below the main wheel whenever a transit is on screen
