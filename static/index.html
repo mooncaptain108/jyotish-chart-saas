@@ -823,6 +823,7 @@
         <li><button onclick="openHelpData(); closeHelpMenu();">Data Storage</button></li>
         <li><button onclick="openHelpTransitControl(); closeHelpMenu();">Transit Control</button></li>
         <li><button onclick="openHelpTweaks(); closeHelpMenu();">Interface Tweaks</button></li>
+        <li><button onclick="openHelpMobile(); closeHelpMenu();">Mobile</button></li>
         <li><hr></li>
         <li><button onclick="openHelpReportErrors(); closeHelpMenu();">Report Errors</button></li>
         <li><button onclick="openAbout(); closeHelpMenu();">About</button></li>
@@ -1169,6 +1170,18 @@
     </div>
     <div class="dlg-footer">
       <button class="btn-sec" onclick="document.getElementById('dlgHelpTransitControl').close()">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlgHelpMobile" style="max-width:600px;">
+    <div class="dlg-header" style="padding:0.3rem 0.75rem;">
+      <button class="dlg-close-x" onclick="document.getElementById('dlgHelpMobile').close()">✕</button>
+    </div>
+    <div class="dlg-body dlg-body-md" style="line-height:1.6;font-size:0.92rem;max-height:65vh;overflow-y:auto;">
+      <div id="helpMobileContent" class="md-content"></div>
+    </div>
+    <div class="dlg-footer">
+      <button class="btn-sec" onclick="document.getElementById('dlgHelpMobile').close()">Close</button>
     </div>
   </dialog>
 
@@ -2227,7 +2240,7 @@
     function _openHelpDoc(dlgId, contentId, url, cacheVar) {
       const dlg     = document.getElementById(dlgId);
       const content = document.getElementById(contentId);
-      const cached  = { dlgHelpViews: '_helpViewsMd', dlgHelpMuhurta: '_helpMuhurtaMd', dlgHelpCalc: '_helpCalcMd', dlgHelpData: '_helpDataMd', dlgHelpAnalysis: '_helpAnalysisMd', dlgHelpCustomLoc: '_helpCustomLocMd', dlgHelpTransitControl: '_helpTransitControlMd', dlgHelpReportErrors: '_helpReportErrorsMd', dlgHelpTweaks: '_helpTweaksMd' }[dlgId];
+      const cached  = { dlgHelpViews: '_helpViewsMd', dlgHelpMuhurta: '_helpMuhurtaMd', dlgHelpCalc: '_helpCalcMd', dlgHelpData: '_helpDataMd', dlgHelpAnalysis: '_helpAnalysisMd', dlgHelpCustomLoc: '_helpCustomLocMd', dlgHelpTransitControl: '_helpTransitControlMd', dlgHelpReportErrors: '_helpReportErrorsMd', dlgHelpTweaks: '_helpTweaksMd', dlgHelpMobile: '_helpMobileMd' }[dlgId];
       if (window[cached] !== null && window[cached] !== undefined) {
         content.innerHTML = marked.parse(window[cached]);
         dlg.showModal(); return;
@@ -2251,6 +2264,7 @@
     function openHelpTransitControl() { _openHelpDoc('dlgHelpTransitControl', 'helpTransitControlContent', 'static/TransitsControl.md'); }
     function openHelpReportErrors()   { _openHelpDoc('dlgHelpReportErrors',   'helpReportErrorsContent',   'static/ReportErrors.md'); }
     function openHelpTweaks()         { _openHelpDoc('dlgHelpTweaks',         'helpTweaksContent',         'static/InterfaceTweaks.md'); }
+    function openHelpMobile()         { _openHelpDoc('dlgHelpMobile',         'helpMobileContent',         'static/Mobile.md'); }
 
     // ── Help > Search Help (2026-12-09) ──
     // All the help pages (about 35 KB) are fetched once and searched in the
@@ -2267,6 +2281,7 @@
       { title: 'Muhurta',               url: 'static/Muhurta.md',            content: 'helpMuhurtaContent',        open: () => openHelpMuhurta() },
       { title: 'Not Recommended Signs', url: 'static/NotRecommendedSigns.md', content: 'notRecommendedContent',    open: () => openNotRecommended() },
       { title: 'Interface Tweaks',      url: 'static/InterfaceTweaks.md',    content: 'helpTweaksContent',         open: () => openHelpTweaks() },
+      { title: 'Mobile',                url: 'static/Mobile.md',             content: 'helpMobileContent',         open: () => openHelpMobile() },
       { title: 'Custom Locations',      url: 'static/CustomLocations.md',    content: 'helpCustomLocContent',      open: () => openHelpCustomLoc() },
       { title: 'Calculations',          url: 'static/Calculations.md',       content: 'helpCalcContent',           open: () => openHelpCalc() },
       { title: 'Data Storage',          url: 'static/DataStorage.md',        content: 'helpDataContent',           open: () => openHelpData() },
