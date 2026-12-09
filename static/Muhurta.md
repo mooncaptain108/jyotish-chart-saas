@@ -1,4 +1,4 @@
-# Jyotish Query
+## Automated Muhurta Search
 
 Review the Principles: https://yournetastrologer.com/muhurata_astrology.htm
 
