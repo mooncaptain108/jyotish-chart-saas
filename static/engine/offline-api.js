@@ -1,7 +1,8 @@
 // The server's API, answered in the browser. index.html's apiFetch() sends
-// a request here only when the server can't be reached; the answers have
-// the same status codes and JSON as the server's, so the calling code
-// doesn't know the difference.
+// a request here when the server can't be reached, and apiLocal() sends the
+// step-by-step ones here first (transit, Chart Editor, tz offset, Ephemeris
+// Report); the answers have the same status codes and JSON as the server's,
+// so the calling code doesn't know the difference.
 import { initEngine, computeChart, computeTransit } from './engine.js';
 import { analyzeAllGrahas, screenMuhurta, IDEAL_CFG } from './muhurta.js';
 import { tzOffsetForDate, tzNameAt } from './tz.js';
@@ -9,6 +10,9 @@ import { startSearch } from './muhurta-search.js';
 
 let ready = null;
 const engine = () => (ready ??= initEngine());
+
+// Loads the WebAssembly engine and ephemeris ahead of the first request.
+export const warm = () => engine();
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

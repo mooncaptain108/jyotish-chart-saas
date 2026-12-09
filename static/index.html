@@ -1901,6 +1901,41 @@
       return (await offlineApi).handle(path, init);
     }
 
+    // Local first (2026-12-09): the calculations the transit bar, the Chart
+    // Editor and the Ephemeris Report make on every step are worked out in
+    // the browser by the same engine (identical answers -- engine-parity
+    // tests), so a step costs no network round trip: a few ms even on a
+    // phone, against 200-500 ms to a distant server. The server is still
+    // asked if the engine can't load (no WebAssembly) or answers with an
+    // error. warmLocalEngine() loads it (about 1.4 MB, cached) as soon as a
+    // transit or the editor is on screen, so the first step is quick too.
+    // localStorage jq_engine_local = '0' sends them to the server as before
+    // (the Playwright suite does, to watch the requests; also handy to compare
+    // the two on a device). Not a jyotish_ key, so Export/Import skip it.
+    let localEngineOff = localStorage.getItem('jq_engine_local') === '0';
+    async function apiLocal(path, init) {
+      if (!localEngineOff) {
+        try {
+          offlineApi ??= import('./static/engine/offline-api.js');
+          const res = await (await offlineApi).handle(path, init);
+          if (res.ok) return res;
+          console.info('[api] engine answered ' + res.status + ' for ' + path + '; asking the server');
+        } catch (e) {
+          localEngineOff = true; offlineApi = null;
+          console.info('[api] in-browser engine unavailable, using the server:', e.message);
+        }
+      }
+      return apiFetch(path, init);
+    }
+    function warmLocalEngine() {
+      if (localEngineOff) return;
+      offlineApi ??= import('./static/engine/offline-api.js');
+      offlineApi.then(m => m.warm && m.warm()).catch(e => {
+        localEngineOff = true; offlineApi = null;
+        console.info('[api] in-browser engine unavailable, using the server:', e.message);
+      });
+    }
+
     // ═══════════════════════════════════════════════════
     // Storage helpers
     // ═══════════════════════════════════════════════════
@@ -3371,10 +3406,11 @@
       editorResolveTz();
       editorRenderSoon(true);
     }
-    // Slider drags fire per step: coalesce like the transit scrubber does.
+    // Slider drags fire per step: at most one render per screen frame, like
+    // the transit scrubber.
     function editorRenderSoon(immediate) {
-      clearTimeout(ED.timer);
-      if (immediate) editorRender(); else ED.timer = setTimeout(editorRender, 180);
+      cancelAnimationFrame(ED.timer);
+      if (immediate) editorRender(); else ED.timer = requestAnimationFrame(editorRender);
     }
 
     async function editorRender() {
@@ -3382,7 +3418,7 @@
       const id = ++ED.reqId, c = ED.cur;
       document.getElementById('transitErrMsg').textContent = '';
       try {
-        const res = await apiFetch('/api/v1/chart', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        const res = await apiLocal('/api/v1/chart', { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ date: c.date, time: c.time, latitude: c.lat, longitude: c.lon, timezone_offset: c.tz, include_analysis: true }) });
         if (!res.ok) throw new Error('Server error ' + res.status);
         const data = await res.json();
@@ -3459,7 +3495,7 @@
       if (!ED.active) return;
       const dirty = editorDirty();
       if (dirty && !confirm('Discard the unsaved changes?')) return;
-      clearTimeout(ED.timer); ED.reqId++;
+      cancelAnimationFrame(ED.timer); ED.reqId++;
       const { chartId, prev } = ED;
       editorLeave();
       if (chartId) { if (dirty) loadChart(chartId); else renderChart(lastData); return; }
@@ -3477,7 +3513,7 @@
     function editorGuard() {
       if (!ED.active) return true;
       if (editorDirty() && !confirm('The chart editor has unsaved changes. Discard them?')) return false;
-      clearTimeout(ED.timer); ED.reqId++;
+      cancelAnimationFrame(ED.timer); ED.reqId++;
       editorLeave();
       return true;
     }
@@ -6213,6 +6249,9 @@
     // See _newTzReqId above -- same stale-response guard, for the Transits
     // Control popover's own atlas lookup (separate counter since the two
     // dialogs' lookups are otherwise independent).
+    // Resolves true when a transit fetch follows (from this call, or from a
+    // newer one that superseded it); false when there's no atlas entry or
+    // date to resolve against, so the caller fetches itself (transitRefetch).
     let _transitTzReqId = 0;
     async function transitUpdateTz() {
       const reqId = ++_transitTzReqId;
@@ -6220,15 +6259,15 @@
       const atlasName = document.getElementById('tAtlas').value;
       const loc = getAtlas()[atlasName];
       const date = document.getElementById('tDate').value;
-      if (!loc) return;
-      if (!date) { document.getElementById('tTz').value = parseFloat(loc.tz) || ''; return; }
+      if (!loc) return false;
+      if (!date) { document.getElementById('tTz').value = parseFloat(loc.tz) || ''; return false; }
       if (loc.tzName) {
         try {
-          const res = await apiFetch('/api/v1/tz-offset?iana_tz=' + encodeURIComponent(loc.tzName) + '&date=' + date);
-          if (reqId !== _transitTzReqId) return; // a newer call superseded this one
+          const res = await apiLocal('/api/v1/tz-offset?iana_tz=' + encodeURIComponent(loc.tzName) + '&date=' + date);
+          if (reqId !== _transitTzReqId) return true; // a newer call superseded this one
           if (res.ok) {
             const tzData = await res.json();
-            if (reqId !== _transitTzReqId) return;
+            if (reqId !== _transitTzReqId) return true;
             if (tzNameMatchesStored(loc.tzName, loc.tz, date)) {
               document.getElementById('tTz').value = tzData.offset;
               if (dstEl) dstEl.checked = !!tzData.dst;
@@ -6237,13 +6276,21 @@
               if (dstEl) dstEl.checked = false;
             }
             fetchAndRenderTransit();
-            return;
+            return true;
           }
         } catch {}
       }
-      if (reqId !== _transitTzReqId) return;
+      if (reqId !== _transitTzReqId) return true;
       document.getElementById('tTz').value = parseFloat(loc.tz) || '';
       fetchAndRenderTransit();
+      return true;
+    }
+
+    // The transit moment or place changed: re-resolve the UTC offset for it,
+    // then fetch -- once. (transitUpdateTz fetches itself when it can; a chart
+    // whose place isn't in the atlas still has to be fetched.)
+    function transitRefetch() {
+      transitUpdateTz().then(fetched => { if (!fetched) fetchAndRenderTransit(); });
     }
 
     function setTransitNow() {
@@ -6251,7 +6298,7 @@
       const pad = n => String(n).padStart(2, '0');
       document.getElementById('tDate').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
       document.getElementById('tTime').value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-      transitUpdateTz();
+      return transitUpdateTz();
     }
 
     function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); } // m: 0-11
@@ -6306,8 +6353,7 @@
       const moved = offsetTransitMoment({ date: dateEl.value, time: timeEl.value }, field, delta);
       dateEl.value = moved.date;
       timeEl.value = moved.time;
-      transitUpdateTz();
-      fetchAndRenderTransit();
+      transitRefetch();
     }
 
     // Called by setChartViewMode('transits'|'both'). Seeds transitData (with
@@ -6390,7 +6436,7 @@
       syncTransitToolbarFields(date, time);
       const reqId = ++_transitFetchReqId;
       try {
-        const res = await apiFetch('/api/v1/chart/transit', {
+        const res = await apiLocal('/api/v1/chart/transit', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ date, time: ensureSeconds(time), latitude: lat, longitude: lon, timezone_offset: tz }),
         });
@@ -6520,20 +6566,15 @@
       trSliderFetchSoon(true);
     }
 
-    // A drag fires one input event per step, so fetching on each would queue
-    // a dozen chart requests for moments nobody ends up looking at. Coalesce:
-    // the tz re-resolve plus /api/v1/chart/transit run once the thumb has been
-    // still briefly, and immediately on release.
-    let _trSliderFetchTimer = null;
+    // A drag fires one input event per step. The transit is worked out in the
+    // browser (apiLocal), so the chart follows the thumb: at most one tz
+    // re-resolve + transit per screen frame, and immediately on release.
+    let _trSliderFetchFrame = 0;
     function trSliderFetchSoon(immediate) {
-      clearTimeout(_trSliderFetchTimer);
-      const run = () => {
-        _trSliderFetchTimer = null;
-        transitUpdateTz();          // no-ops without a resolvable atlas entry...
-        fetchAndRenderTransit();    // ...so the fetch can't be left to it alone
-      };
+      cancelAnimationFrame(_trSliderFetchFrame);
+      const run = () => { _trSliderFetchFrame = 0; transitRefetch(); };
       if (immediate) run();
-      else _trSliderFetchTimer = setTimeout(run, 180);
+      else _trSliderFetchFrame = requestAnimationFrame(run);
     }
 
     // ◀ ▶ beside the slider: one trUnit step back or forward. Same date math
@@ -6589,7 +6630,7 @@
       bar.style.display = show ? 'block' : 'none';
       bar.classList.toggle('tr-editing', ED.active);
       bar.classList.toggle('tr-dirty', ED.active && editorDirty());
-      if (show) syncTransitToolbarFields();
+      if (show) { syncTransitToolbarFields(); warmLocalEngine(); }
       placeTransitBar();
     }
 
@@ -6601,8 +6642,7 @@
     function setTransitToNow() {
       if (!lastData) return;
       if (ED.active) { editorSet(localNow()); return; }
-      setTransitNow();
-      fetchAndRenderTransit();
+      setTransitNow().then(fetched => { if (!fetched) fetchAndRenderTransit(); });
     }
 
     function setChartViewMode(mode) {
@@ -6940,12 +6980,12 @@
         let rowTz = tz;
         if (tzName) {
           try {
-            const res = await apiFetch('/api/v1/tz-offset?iana_tz=' + encodeURIComponent(tzName) + '&date=' + dateStr);
+            const res = await apiLocal('/api/v1/tz-offset?iana_tz=' + encodeURIComponent(tzName) + '&date=' + dateStr);
             if (res.ok) rowTz = (await res.json()).offset;
           } catch {}
         }
         try {
-          const res = await apiFetch('/api/v1/chart/transit', {
+          const res = await apiLocal('/api/v1/chart/transit', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ date: dateStr, time: timeStr, latitude: lat, longitude: lon, timezone_offset: rowTz }),
           });
