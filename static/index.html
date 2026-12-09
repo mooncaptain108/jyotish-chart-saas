@@ -151,7 +151,7 @@
     body.light #transitBar.tr-editing { background:rgba(31,111,105,0.08); box-shadow:inset 3px 0 0 #1f6f69; }
     #transitBar .tr-err:empty { display:none; }
     #transitBar #trSlider { flex:1 1 7rem; width:auto; min-width:5rem; height:1.7rem; margin:0 0.15rem; accent-color:#c9a84c; cursor:pointer; }
-    /* Settings > Transit Control Position (placeTransitBar moves the element):
+    /* Interface Tweaks > Transit Control Position (placeTransitBar moves the element):
        above = inside #chartArea before the wheel, so only that panel's
        content moves down; dasha = bottom of #dashaPanel, one control per
        line at the panel's width; syncDashaPanelHeight grows the panel by
@@ -946,13 +946,6 @@
       <label class="stg-check"><input type="checkbox" id="chkShowWelcome"> Show Welcome Message</label>
       <hr class="stg-divider">
       <button class="btn-sec stg-btn" onclick="openTweaks()">Interface Tweaks</button>
-      <label class="stg-select">Transit Control Position
-        <select id="selTransitBarPos">
-          <option value="above">Above Transit Chart</option>
-          <option value="below">Below Transit Chart</option>
-          <option value="dasha">Below Dasha Periods Chart</option>
-        </select>
-      </label>
       <p class="app-version" id="stgVersion"></p>
 
     </div>
@@ -1014,6 +1007,15 @@
         <span class="tw-group-title">Chart lines</span>
         <label class="stg-check"><input type="checkbox" id="chkTwLinesWhite"> Chart lines white</label>
         <label class="stg-check"><input type="checkbox" id="chkTwLinesBold"> Chart lines bold</label>
+      </div>
+      <!-- Moved here from the Settings panel (end-user request 2026-12-09). -->
+      <div class="tw-group">
+        <span class="tw-group-title">Transit Control Position</span>
+        <select id="selTransitBarPos" aria-label="Transit Control Position">
+          <option value="above">Above Transit Chart</option>
+          <option value="below">Below Transit Chart</option>
+          <option value="dasha">Below Dasha Periods Chart</option>
+        </select>
       </div>
     </div>
   </dialog>
@@ -2280,7 +2282,6 @@
       document.getElementById('chkDegDecimal').checked = localStorage.getItem('jyotish_deg_fmt') === 'decimal';
       document.getElementById('chkGlyphs').checked = glyphsOn();
       document.getElementById('chkSignGlyphs').checked = signGlyphsOn();
-      document.getElementById('selTransitBarPos').value = transitBarPos();
       document.getElementById('settingsPanel').classList.add('open');
       document.getElementById('settingsOverlay').classList.add('open');
       document.getElementById('appWrap').classList.add('settings-open');
@@ -2389,6 +2390,7 @@
       document.getElementById('chkDegDecimal').checked = localStorage.getItem('jyotish_deg_fmt') === 'decimal';
       document.getElementById('chkGlyphs').checked = glyphsOn();
       document.getElementById('chkSignGlyphs').checked = signGlyphsOn();
+      document.getElementById('selTransitBarPos').value = transitBarPos();
       document.getElementById('dlgTweaks').showModal();
     }
 
@@ -6589,7 +6591,7 @@
     // -- either view mode (Transits / Chart & Transits) or the Divisional
     // Chart dropdown's Transit entry -- so the transit can be reset, retimed,
     // relocated, scrubbed or stepped.
-    // Settings > Transit Control Position: 'above' | 'below' (default) | 'dasha'.
+    // Interface Tweaks > Transit Control Position: 'above' | 'below' (default) | 'dasha'.
     const TRANSIT_BAR_POS_KEY = 'jyotish_transit_bar_pos';
     function transitBarPos() {
       const v = localStorage.getItem(TRANSIT_BAR_POS_KEY);

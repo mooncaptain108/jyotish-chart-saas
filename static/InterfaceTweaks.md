@@ -31,4 +31,7 @@ Don't like how something looks? Small text, faint lines or the colours hard to r
 **Chart lines**
 - **Chart lines white**, **Chart lines bold** &mdash; brighter or heavier lines on the main chart and the divisional chart.
 
+**Transit Control Position**
+- Where the transit controls (and the Chart Editor) sit: **Above Transit Chart**, **Below Transit Chart** (the default), or **Below Dasha Periods Chart**, where they stack in the Dasha Periods panel &mdash; handy on a phone.
+
 The light or dark theme itself is the **Lite** / **Dark** button on the toolbar.
