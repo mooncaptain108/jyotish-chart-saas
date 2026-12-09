@@ -313,6 +313,13 @@
     .chart-list td, .atlas-list td { padding:0.4rem 0.5rem; border-bottom:1px solid #182038; vertical-align:middle; }
     .chart-list tr.data-row:hover td { background:#162040; cursor:pointer; }
     .chart-list tr.data-row td:last-child, .atlas-list td:last-child { cursor:default; white-space:nowrap; }
+    /* Atlas > Locations: the column headings stay put while the list scrolls
+       (#atlasListWrap is the scroller). A sticky cell loses its collapsed
+       border, so the rule under it is drawn as a shadow. */
+    .atlas-list thead th { position:sticky; top:0; z-index:1; background:#1e2a48; border-bottom:none; box-shadow:inset 0 -1px 0 #0f3460; }
+    body.light .atlas-list thead th { background:#f5f0e4; box-shadow:inset 0 -1px 0 #c0a870; }
+    .atlas-list th.fav-col, .atlas-list td.fav-col { text-align:center; }
+    .atlas-list td.fav-col input { width:1.1rem; height:1.1rem; margin:0; cursor:pointer; accent-color:#c9a84c; }
     .no-records { color:#505070; font-size:0.85rem; padding:1rem 0; text-align:center; }
     /* Atlas > Tidy up duplicates */
     .tidy-intro { font-size:0.85rem; color:#a0a0b0; line-height:1.5; margin:0 0 0.8rem; }
@@ -753,6 +760,7 @@
         <li><hr></li>
         <li><button id="menuEditor" onclick="openEditor(); closeChartsMenu();" title="Load a chart first" disabled>Editor</button></li>
         <li><button onclick="openBuildMuhurta(); closeChartsMenu();">Build Muhurta</button></li>
+        <li><button id="menuPrashna" onclick="openPrashna(); closeChartsMenu();" title="A chart of this moment at the Prashna Location (Settings)">Prashna</button></li>
       </ul>
     </div>
     <div class="tb-dropdown" id="atlasDropdown">
@@ -946,6 +954,9 @@
       <label class="stg-check"><input type="checkbox" id="chkShowWelcome"> Show Welcome Message</label>
       <hr class="stg-divider">
       <button class="btn-sec stg-btn" onclick="openTweaks()">Interface Tweaks</button>
+      <label class="stg-select">Prashna Location
+        <select id="selPrashnaLoc" title="Where Charts > Prashna casts its chart"></select>
+      </label>
       <p class="app-version" id="stgVersion"></p>
 
     </div>
@@ -2282,6 +2293,7 @@
       document.getElementById('chkDegDecimal').checked = localStorage.getItem('jyotish_deg_fmt') === 'decimal';
       document.getElementById('chkGlyphs').checked = glyphsOn();
       document.getElementById('chkSignGlyphs').checked = signGlyphsOn();
+      fillPrashnaLocSelect();
       document.getElementById('settingsPanel').classList.add('open');
       document.getElementById('settingsOverlay').classList.add('open');
       document.getElementById('appWrap').classList.add('settings-open');
@@ -2293,6 +2305,10 @@
       document.getElementById('appWrap').classList.remove('settings-open');
       document.getElementById('gearBtn').classList.remove('active');
     }
+    document.getElementById('selPrashnaLoc').addEventListener('change', function() {
+      if (this.value) localStorage.setItem(PRASHNA_LOC_KEY, this.value);
+      else localStorage.removeItem(PRASHNA_LOC_KEY);
+    });
     document.getElementById('selTransitBarPos').addEventListener('change', function() {
       localStorage.setItem(TRANSIT_BAR_POS_KEY, this.value);
       placeTransitBar();
@@ -2751,14 +2767,27 @@
       // The name travels in data-name, not inside the onclick JS: esc()'s
       // &#39; is decoded back to ' before the handler runs, so a name like
       // "Coeur d'Alene" used to break its Edit/Del buttons.
-      let html = '<table class="atlas-list"><thead><tr><th>Name</th><th>Lat</th><th>Lon</th><th>TZ</th><th></th></tr></thead><tbody>';
+      let html = '<table class="atlas-list"><thead><tr><th>Name</th><th>Lat</th><th>Lon</th><th>TZ</th><th></th><th class="fav-col">Favorite</th></tr></thead><tbody>';
       for (const n of names) {
         const loc = atlas[n];
         html += `<tr data-name="${esc(n)}"><td>${esc(n)}</td><td>${esc(loc.lat)}</td><td>${esc(loc.lon)}</td><td>${esc(loc.tz)}</td>
           <td><button class="btn-sec" style="font-size:0.88rem;padding:0.25rem 0.55rem;margin-right:0.25rem" onclick="atlasEdit(this.closest('tr').dataset.name)">Edit</button>
-              <button class="btn-danger" onclick="atlasDelete(this.closest('tr').dataset.name)">Del</button></td></tr>`;
+              <button class="btn-danger" onclick="atlasDelete(this.closest('tr').dataset.name)">Del</button></td>
+          <td class="fav-col"><input type="checkbox" ${loc.fav ? 'checked' : ''} title="Favorite: listed first in every location list"
+              aria-label="Favorite" onchange="atlasSetFav(this.closest('tr').dataset.name, this.checked)"></td></tr>`;
       }
       wrap.innerHTML = html + '</tbody></table>';
+    }
+
+    // Favorites (2026-12-09): an atlas entry's `fav` flag puts it at the top
+    // of every location list (sortedAtlasNames). Any number may be marked.
+    // The list is rebuilt, so a newly marked row moves up with the others.
+    function atlasSetFav(name, on) {
+      const atlas = getAtlas(); if (!atlas[name]) return;
+      if (on) atlas[name].fav = true; else delete atlas[name].fav;
+      setAtlas(atlas);
+      rebuildAtlasList(); rebuildNewAtlasSelect(); rebuildTransitAtlasSelect(); rebuildMuhurtaAtlasSelect();
+      if (document.getElementById('transitBar').style.display === 'block') syncTransitToolbarFields();
     }
 
     function updateMenuState() {
@@ -2800,6 +2829,7 @@
       let n = 0;
       for (const c of charts) if (olds.has(String(c.locationName || '').trim())) { c.locationName = newName; n++; }
       if (n) setCharts(charts);
+      if (olds.has(prashnaLoc())) localStorage.setItem(PRASHNA_LOC_KEY, newName);
       for (const [key, field] of [[NEW_FORM_KEY, 'atlasName'], [MUHURTA_FORM_KEY, 'atlas']]) {
         try {
           const f = JSON.parse(localStorage.getItem(key) || 'null');
@@ -2827,6 +2857,7 @@
       if (isNaN(lat) || isNaN(lon) || isNaN(tz)) { alert('Check lat/lon/timezone values.'); return; }
       const atlas = getAtlas();
       const editName = document.getElementById('aEditName').value;   // '' unless Edit
+      const wasFav = !!(editName && atlas[editName] && atlas[editName].fav);
       // Read before any await below (duplicate prompt, zone lookup).
       const osm = document.getElementById('aOsm').value.trim();
       const statusEl = document.getElementById('aGeoStatus');
@@ -2845,6 +2876,7 @@
         if (choice === 'existing') {
           if (editName) {
             // Editing an entry into an exact copy of another: merge into it.
+            if (wasFav) atlas[dup].fav = true;
             delete atlas[editName]; setAtlas(atlas);
             repointAtlasName([editName], dup);
             document.getElementById('aEditName').value = '';
@@ -2876,7 +2908,7 @@
       }
       // Edit + new name: a rename, not a copy -- old entry goes, references follow.
       if (editName && editName !== name) delete atlas[editName];
-      atlas[name] = { lat: lat.toFixed(4), lon: lon.toFixed(4), tz, ...(tzName && { tzName }), ...(osm && { osm }) };
+      atlas[name] = { lat: lat.toFixed(4), lon: lon.toFixed(4), tz, ...(tzName && { tzName }), ...(osm && { osm }), ...(wasFav && { fav: true }) };
       setAtlas(atlas);
       if (editName && editName !== name) repointAtlasName([editName], name);
       document.getElementById('aEditName').value = '';
@@ -2977,6 +3009,7 @@
       for (const n of others) {
         if (!atlas[keep].tzName && atlas[n].tzName) atlas[keep].tzName = atlas[n].tzName;
         if (!atlas[keep].osm && atlas[n].osm) atlas[keep].osm = atlas[n].osm;
+        if (atlas[n].fav) atlas[keep].fav = true;
         delete atlas[n];
       }
       setAtlas(atlas);
@@ -3055,8 +3088,23 @@
     // ("— 12 of 840 match —") instead of a separate line, so the transit
     // controls don't grow. A single match is picked straight away (loads it,
     // like choosing it from the list). Clear brings the full list back.
+    // Favorites first, then the rest; each part by place name.
     function sortedAtlasNames() {
-      return Object.keys(getAtlas()).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
+      const atlas = getAtlas();
+      return Object.keys(atlas).sort((a,b) => {
+        const fa = atlas[a].fav ? 0 : 1, fb = atlas[b].fav ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+        const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0;
+      });
+    }
+    // One <option> per saved location; favorites get a ★ (value stays the name).
+    function addLocOptions(sel, names) {
+      const atlas = getAtlas();
+      for (const n of names) {
+        const o = document.createElement('option');
+        o.value = n; o.textContent = atlas[n] && atlas[n].fav ? '★ ' + n : n;
+        sel.appendChild(o);
+      }
     }
     function locSearchMatches(query, names) {
       const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -3069,7 +3117,7 @@
                  : names.length ? `— ${names.length} of ${total} match —` : `— no matches (of ${total}) —`;
       sel.innerHTML = '';
       const ph = document.createElement('option'); ph.value = ''; ph.textContent = head; sel.appendChild(ph);
-      for (const n of names) { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); }
+      addLocOptions(sel, names);
       sel.value = value && names.includes(value) ? value : '';
     }
     const LOC_SEARCH = {
@@ -3322,6 +3370,77 @@
       document.getElementById('nAtlas').value = '';
       for (const id of ['nLat', 'nLon']) document.getElementById(id).value = '';
       document.getElementById('nTzWarn').style.display = 'none';
+    }
+
+    // ── Prashna (Charts > Prashna, 2026-12-09) ──
+    // A chart of this very moment at Settings > Prashna Location. Unsaved,
+    // like a Muhurta result: Charts > Editor can adjust it, Save as keeps it.
+    const PRASHNA_LOC_KEY = 'jyotish_prashna_loc';
+    function prashnaLoc() { return localStorage.getItem(PRASHNA_LOC_KEY) || ''; }
+    function fillPrashnaLocSelect() {
+      const sel = document.getElementById('selPrashnaLoc');
+      const names = sortedAtlasNames(), cur = prashnaLoc();
+      fillLocSelect(sel, names, null, names.includes(cur) ? cur : '');
+    }
+
+    // Now, as wall-clock date/time at the atlas entry `loc`, with the UTC
+    // offset and DST flag charts use: the location's IANA zone for that date
+    // (as editorResolveTz does), else its stored offset. The device's own
+    // clock zone doesn't matter -- the moment is the same everywhere.
+    function prashnaMoment(loc) {
+      const nowMs = Date.now(), p = n => String(n).padStart(2, '0');
+      const wall = off => {
+        const d = new Date(nowMs + off * 3600e3);
+        return { date: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`,
+                 time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}` };
+      };
+      const zoneOff = date => {
+        if (!loc.tzName || !tzNameMatchesStored(loc.tzName, loc.tz, date)) return null;
+        try { return getOffsetForDate(loc.tzName, date); } catch { return null; }
+      };
+      const utcDate = new Date(nowMs).toISOString().slice(0, 10);
+      let tz = zoneOff(utcDate);
+      if (tz === null) return { ...wall(parseFloat(loc.tz) || 0), tz: parseFloat(loc.tz) || 0, dst: false };
+      let w = wall(tz);
+      const tz2 = zoneOff(w.date);              // local date differs from UTC's near midnight
+      if (tz2 !== null && tz2 !== tz) { tz = tz2; w = wall(tz); }
+      const y = w.date.slice(0, 4);
+      const dst = tz > Math.min(getOffsetForDate(loc.tzName, y + '-01-15'), getOffsetForDate(loc.tzName, y + '-07-15'));
+      return { ...w, tz, dst };
+    }
+
+    async function openPrashna() {
+      if (!editorGuard()) return;
+      const name = prashnaLoc(), loc = getAtlas()[name];
+      if (!loc) {
+        alert(name ? 'The Prashna Location "' + name + '" is no longer in the Atlas. Choose another in Settings.'
+                   : 'Choose a Prashna Location in Settings first.');
+        openSettings();
+        return;
+      }
+      const m = prashnaMoment(loc);
+      document.getElementById('errorMsg').textContent = '';
+      try {
+        const res = await apiFetch('/api/v1/chart', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: m.date, time: m.time, latitude: parseFloat(loc.lat), longitude: parseFloat(loc.lon),
+                                 timezone_offset: m.tz, include_analysis: true })
+        });
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        const data = await res.json();
+        data._locName = name;
+        if (loc.tzName) data._tzName = loc.tzName;
+        data._dst = m.dst;
+        data.name = 'Prashna';
+        currentChartId = null;
+        currentMuhurtaIdx = -1; updateMuhurtaNav(0);
+        renderChart(data);
+        seedTransitFromBirth();
+        document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+        applyRawState();
+      } catch (err) {
+        document.getElementById('errorMsg').textContent = 'Error: ' + err.message;
+      }
     }
 
     // The New Chart dialog doubles as Build Muhurta's start form: no name
@@ -6236,9 +6355,10 @@
 
     function rebuildTransitAtlasSelect() {
       const sel = document.getElementById('tAtlas');
-      const names = Object.keys(getAtlas()).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
+      const prev = sel.value;
       sel.innerHTML = '<option value="">— pick a saved location —</option>';
-      for (const n of names) { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); }
+      addLocOptions(sel, sortedAtlasNames());
+      if (prev) sel.value = prev;
     }
 
     function transitAtlasLoad() {
@@ -6877,9 +6997,8 @@
 
     function rebuildEphemLocSelect() {
       const sel = document.getElementById('eLocSelect');
-      const names = Object.keys(getAtlas()).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
       sel.innerHTML = '<option value="' + EPHEM_CURRENT_LOC_VALUE + '">(Current Transit Location)</option>';
-      for (const n of names) { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); }
+      addLocOptions(sel, sortedAtlasNames());
     }
 
     // Pre-loads the location/date/time controls from whatever is currently
@@ -7191,13 +7310,8 @@
     function rebuildMuhurtaAtlasSelect() {
       const sel = document.getElementById('mAtlas');
       const prev = sel.value;
-      const names = Object.keys(getAtlas()).sort((a,b) => { const ca=a.split(',')[0].toUpperCase(),cb=b.split(',')[0].toUpperCase(); return ca<cb?-1:ca>cb?1:0; });
       sel.innerHTML = '<option value="">&#8212; pick a saved location &#8212;</option>';
-      for (const n of names) {
-        const o = document.createElement('option');
-        o.value = o.textContent = n;
-        sel.appendChild(o);
-      }
+      addLocOptions(sel, sortedAtlasNames());
       if (prev) sel.value = prev;
     }
 

@@ -18,5 +18,12 @@ Changes the date, time and place of the chart on screen while you watch every pa
 - The transit control bar turns into the editor (teal edge, title *Editing: name*), wherever Settings &gt; Interface Tweaks &gt; Transit Control Position puts it, and the chart shows an **Edit** watermark. The editor works in the Chart view only; the Chart | Transits | Both switch is paused until you close it.
 - **Now**, the **unit** buttons (second to year), the **slider** and **&#9664; &#9654;**, the location **search** and **list** all change the chart itself. The UTC offset follows the location's time zone for the date, daylight saving included (unless the chart has a manual UTC override). The date and time are shown, not typed: to type an exact moment, use the **Edit** button in the Charts list instead.
 - **Save** overwrites the saved chart. **Save as…** asks for a name and saves a new chart, leaving the original as it was &mdash; you then carry on editing the copy. **Cancel** throws the changes away and shows the saved chart again (it says **Close** when there is nothing unsaved).
-- Opening another chart, New Chart or Build Muhurta while there are unsaved changes asks first.
+- Opening another chart, New Chart, Build Muhurta or Prashna while there are unsaved changes asks first.
+
+### Prashna (Charts &gt; Prashna)
+
+Draws the chart of this moment &mdash; the moment the question is asked &mdash; at your **Prashna Location**, chosen once in **Settings &gt; Prashna Location** from your saved locations. The time is the current time at that place, whatever time zone your phone or computer is set to.
+
+- The chart is titled *Prashna* and is not saved. To keep it, open **Charts &gt; Editor** and use **Save as…** (you can also adjust the time or place there first).
+- If no Prashna Location is set, or it has been removed from the Atlas, Settings opens so you can pick one. Renaming the location in the Atlas keeps it as your Prashna Location.
 
