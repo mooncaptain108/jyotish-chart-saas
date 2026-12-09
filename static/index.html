@@ -19,6 +19,27 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .md-content ul, .md-content ol { padding-left: 2.5rem; margin-bottom: 0.75rem; }
     .md-content li { margin-bottom: 0.25rem; }
+    /* Help > Search Help */
+    #hsBox { width:100%; box-sizing:border-box; padding:0.45rem 0.6rem; font-size:1rem; background:#162040;
+             border:1px solid #0f3460; border-radius:4px; color:#e0e0e0; }
+    #hsStatus { font-size:0.8rem; color:#a0a0b0; margin:0.45rem 0 0.2rem; min-height:1em; }
+    #hsResults { max-height:55vh; overflow-y:auto; margin-top:0.3rem; }
+    .hs-page { color:#c9a84c; font-weight:700; font-size:0.9rem; margin:0.8rem 0 0.3rem; }
+    .hs-page:first-child { margin-top:0.2rem; }
+    .hs-hit { display:block; width:100%; text-align:left; background:none; border:none; border-bottom:1px solid #182038;
+              color:#d0d0dc; font:inherit; font-size:0.86rem; line-height:1.45; padding:0.45rem 0.3rem; cursor:pointer; }
+    .hs-hit:hover, .hs-hit:focus-visible { background:#162040; }
+    .hs-ctx { display:block; font-size:0.74rem; color:#8a8aa0; margin-bottom:0.1rem; }
+    .hs-more { background:none; border:none; color:#7aa7d8; font:inherit; font-size:0.8rem; padding:0.35rem 0.3rem; cursor:pointer; }
+    mark.hs-mark, .hs-hit mark { background:#c9a84c; color:#1a1a2e; border-radius:2px; padding:0 0.1em; }
+    .hs-flash { animation:hsFlash 2.2s ease-out; border-radius:3px; }
+    @keyframes hsFlash { 0%, 40% { background:rgba(201,168,76,0.35); } 100% { background:transparent; } }
+    body.light #hsBox { background:#fffdf7; border-color:#a09060; color:#222240; }
+    body.light #hsStatus, body.light .hs-ctx { color:#5a5860; }
+    body.light .hs-page { color:#7a5808; }
+    body.light .hs-hit { color:#222240; border-bottom-color:#d8d0bc; }
+    body.light .hs-hit:hover { background:#ece4d0; }
+    body.light .hs-more { color:#1f5f99; }
     .md-content p  { margin-bottom: 0.75rem; }
     .md-content h1,.md-content h2 { color:#c9a84c; margin-top:1.4rem; margin-bottom:0.7rem; }
     .md-content > h1:first-child, .md-content > h2:first-child { margin-top:0; }
@@ -793,6 +814,8 @@
     <div class="tb-dropdown" id="helpDropdown">
       <button class="tb-btn" onclick="toggleHelpMenu(event)">Help &#9662;</button>
       <ul class="tb-menu" id="helpMenu">
+        <li><button id="menuHelpSearch" onclick="openHelpSearch(); closeHelpMenu();">Search Help…</button></li>
+        <li><hr></li>
         <li><button onclick="openHelpViews(); closeHelpMenu();">Views</button></li>
         <li><button onclick="openHelpMuhurta(); closeHelpMenu();">Muhurta</button></li>
         <li><button onclick="openHelpCalc(); closeHelpMenu();">Calculations</button></li>
@@ -1190,6 +1213,23 @@
   </dialog>
 
   <!-- ════ Not Recommended Signs dialog ════ -->
+  <!-- ════ Help > Search Help ════ -->
+  <dialog id="dlgHelpSearch" style="max-width:560px;width:560px;">
+    <div class="dlg-header">
+      <h2>Search Help</h2>
+      <button class="dlg-close-x" onclick="document.getElementById('dlgHelpSearch').close()">&#10005;</button>
+    </div>
+    <div class="dlg-body">
+      <input type="search" id="hsBox" placeholder="Search the help pages…" enterkeyhint="search" autocomplete="off"
+             oninput="helpSearchSoon()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); runHelpSearch(); }">
+      <p id="hsStatus"></p>
+      <div id="hsResults"></div>
+    </div>
+    <div class="dlg-footer">
+      <button class="btn-sec" onclick="document.getElementById('dlgHelpSearch').close()">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="dlgNotRecommended" style="max-width:560px;">
     <div class="dlg-header" style="padding:0.3rem 0.75rem;">
       <button class="dlg-close-x" onclick="document.getElementById('dlgNotRecommended').close()">&#10005;</button>
@@ -2211,6 +2251,171 @@
     function openHelpTransitControl() { _openHelpDoc('dlgHelpTransitControl', 'helpTransitControlContent', 'static/TransitsControl.md'); }
     function openHelpReportErrors()   { _openHelpDoc('dlgHelpReportErrors',   'helpReportErrorsContent',   'static/ReportErrors.md'); }
     function openHelpTweaks()         { _openHelpDoc('dlgHelpTweaks',         'helpTweaksContent',         'static/InterfaceTweaks.md'); }
+
+    // ── Help > Search Help (2026-12-09) ──
+    // All the help pages (about 35 KB) are fetched once and searched in the
+    // browser. A page is split into the same blocks it shows as (headings,
+    // paragraphs, list items, table cells); a block matches when it holds
+    // every word typed, in any order, case ignored -- the app's other
+    // searches' rule. Results are grouped by page in HELP_SEARCH_DOCS order,
+    // Analysis Rules (the largest, most technical page) last. Tapping one
+    // opens that page through its usual opener, scrolled to the block, with
+    // the words marked; the search stays open underneath to come back to.
+    const HELP_SEARCH_DOCS = [
+      { title: 'Views',                 url: 'static/Views.md',              content: 'helpViewsContent',          open: () => openHelpViews() },
+      { title: 'Transit Control',       url: 'static/TransitsControl.md',    content: 'helpTransitControlContent', open: () => openHelpTransitControl() },
+      { title: 'Muhurta',               url: 'static/Muhurta.md',            content: 'helpMuhurtaContent',        open: () => openHelpMuhurta() },
+      { title: 'Not Recommended Signs', url: 'static/NotRecommendedSigns.md', content: 'notRecommendedContent',    open: () => openNotRecommended() },
+      { title: 'Interface Tweaks',      url: 'static/InterfaceTweaks.md',    content: 'helpTweaksContent',         open: () => openHelpTweaks() },
+      { title: 'Custom Locations',      url: 'static/CustomLocations.md',    content: 'helpCustomLocContent',      open: () => openHelpCustomLoc() },
+      { title: 'Calculations',          url: 'static/Calculations.md',       content: 'helpCalcContent',           open: () => openHelpCalc() },
+      { title: 'Data Storage',          url: 'static/DataStorage.md',        content: 'helpDataContent',           open: () => openHelpData() },
+      { title: 'Report Errors',         url: 'static/ReportErrors.md',       content: 'helpReportErrorsContent',   open: () => openHelpReportErrors() },
+      // About shows its first line as the dialog title, not in the page.
+      { title: 'About',                 url: 'static/About.md',              content: 'aboutContent',              open: () => openAbout(),
+        body: md => md.split('\n').slice(1).join('\n') },
+      { title: 'Analysis Rules',        url: 'static/AnalysisRules.md',      content: 'helpAnalysisContent',       open: () => openHelpAnalysis() },
+    ];
+    const HS_BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,th,td,pre,blockquote';
+    const HS_PER_PAGE = 5;
+    let _hsIndex = null;          // Promise of [{ doc, blocks: [{ i, text, ctx }] }]
+    const _hsExpanded = new Set();
+
+    // A block's own text, without the text of blocks nested in it (a list
+    // item holding a sub-list), so nothing is found twice.
+    const _hsNested = el => el.matches(HS_BLOCKS) || el.matches('ul,ol,table');
+    function hsOwnTextNodes(el) {
+      const out = [];
+      const walk = n => {
+        for (const c of n.childNodes) {
+          if (c.nodeType === 3) out.push(c);
+          else if (c.nodeType === 1 && !_hsNested(c)) walk(c);
+        }
+      };
+      walk(el);
+      return out;
+    }
+    const hsOwnText = el => hsOwnTextNodes(el).map(t => t.nodeValue).join('').replace(/\s+/g, ' ').trim();
+    function hsBlocksOf(root) { return [...root.querySelectorAll(HS_BLOCKS)]; }
+
+    function helpSearchIndex() {
+      return _hsIndex ??= Promise.all(HELP_SEARCH_DOCS.map(async doc => {
+        try {
+          const r = await fetch(doc.url + '?_=' + Date.now());
+          if (!r.ok) throw new Error(r.status);
+          const md = await r.text();
+          const tmp = document.createElement('div');
+          tmp.innerHTML = marked.parse(doc.body ? doc.body(md) : md);
+          let ctx = '';
+          const blocks = hsBlocksOf(tmp).map((el, i) => {
+            const text = hsOwnText(el);
+            if (/^H[2-4]$/.test(el.tagName)) ctx = text;
+            return { i, text, ctx: /^H[1-6]$/.test(el.tagName) ? '' : ctx };
+          }).filter(b => b.text);
+          return { doc, blocks };
+        } catch { return { doc, blocks: [] }; }
+      })).catch(e => { _hsIndex = null; throw e; });
+    }
+
+    function hsTokens(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
+    // Text with every occurrence of the tokens wrapped in <mark>, escaped.
+    function hsMarked(text, tokens) {
+      const low = text.toLowerCase(), hits = [];
+      for (const t of tokens) for (let p = low.indexOf(t); p >= 0; p = low.indexOf(t, p + t.length)) hits.push([p, p + t.length]);
+      hits.sort((a, b) => a[0] - b[0]);
+      let html = '', at = 0;
+      for (const [s, e] of hits) {
+        if (e <= at) continue;
+        const from = Math.max(s, at);
+        html += esc(text.slice(at, from)) + '<mark>' + esc(text.slice(from, e)) + '</mark>';
+        at = e;
+      }
+      return html + esc(text.slice(at));
+    }
+    // About 160 characters around the first word found.
+    function hsSnippet(text, tokens) {
+      const low = text.toLowerCase();
+      const first = Math.min(...tokens.map(t => { const p = low.indexOf(t); return p < 0 ? Infinity : p; }));
+      if (text.length <= 160) return hsMarked(text, tokens);
+      let s = Math.max(0, first - 60), e = Math.min(text.length, s + 160);
+      s = Math.max(0, e - 160);
+      return (s > 0 ? '…' : '') + hsMarked(text.slice(s, e), tokens) + (e < text.length ? '…' : '');
+    }
+
+    async function openHelpSearch() {
+      const dlg = document.getElementById('dlgHelpSearch');
+      if (!dlg.open) dlg.showModal();
+      const box = document.getElementById('hsBox');
+      box.focus(); box.select();
+      try { await helpSearchIndex(); } catch {}
+      if (box.value.trim()) runHelpSearch();
+    }
+
+    let _hsTimer = null;
+    function helpSearchSoon() { clearTimeout(_hsTimer); _hsTimer = setTimeout(runHelpSearch, 150); }
+
+    async function runHelpSearch() {
+      clearTimeout(_hsTimer);
+      const q = document.getElementById('hsBox').value.trim();
+      const status = document.getElementById('hsStatus'), out = document.getElementById('hsResults');
+      const tokens = hsTokens(q);
+      if (!tokens.length) { status.textContent = ''; out.innerHTML = ''; _hsExpanded.clear(); return; }
+      let index;
+      status.textContent = 'Searching…';
+      try { index = await helpSearchIndex(); }
+      catch { status.textContent = 'The help pages could not be loaded.'; return; }
+      if (document.getElementById('hsBox').value.trim() !== q) return;   // typed on meanwhile
+      let html = '', total = 0, pages = 0;
+      index.forEach(({ doc, blocks }, d) => {
+        const hits = blocks.filter(b => { const l = b.text.toLowerCase(); return tokens.every(t => l.includes(t)); });
+        if (!hits.length) return;
+        total += hits.length; pages++;
+        const shown = _hsExpanded.has(d) ? hits : hits.slice(0, HS_PER_PAGE);
+        html += `<div class="hs-page">${esc(doc.title)}</div>`;
+        for (const b of shown)
+          html += `<button class="hs-hit" data-doc="${d}" data-block="${b.i}">`
+                + (b.ctx ? `<span class="hs-ctx">${esc(b.ctx)}</span>` : '') + hsSnippet(b.text, tokens) + '</button>';
+        if (shown.length < hits.length)
+          html += `<button class="hs-more" data-doc="${d}">${hits.length - shown.length} more on this page…</button>`;
+      });
+      status.textContent = total ? `${total} ${total === 1 ? 'match' : 'matches'} on ${pages} ${pages === 1 ? 'page' : 'pages'}.` : 'No matches.';
+      out.innerHTML = html;
+    }
+
+    document.getElementById('hsResults').addEventListener('click', e => {
+      const more = e.target.closest('.hs-more');
+      if (more) { _hsExpanded.add(Number(more.dataset.doc)); runHelpSearch(); return; }
+      const hit = e.target.closest('.hs-hit');
+      if (hit) openHelpAt(Number(hit.dataset.doc), Number(hit.dataset.block));
+    });
+    document.getElementById('hsBox').addEventListener('input', () => _hsExpanded.clear());
+
+    // Opens page `d` with its usual opener, then -- once its text is on screen
+    // (it may still be loading) -- scrolls to block `b` and marks the words.
+    function openHelpAt(d, b) {
+      const doc = HELP_SEARCH_DOCS[d], tokens = hsTokens(document.getElementById('hsBox').value);
+      const content = document.getElementById(doc.content);
+      content.innerHTML = '';
+      doc.open();
+      let tries = 0;
+      const land = () => {
+        const el = hsBlocksOf(content)[b];
+        if (!el) { if (++tries < 60) setTimeout(land, 50); return; }
+        hsMarkIn(el, tokens);
+        el.scrollIntoView({ block: 'center' });
+        el.classList.remove('hs-flash'); void el.offsetWidth; el.classList.add('hs-flash');
+      };
+      land();
+    }
+    function hsMarkIn(el, tokens) {
+      for (const node of hsOwnTextNodes(el)) {
+        const html = hsMarked(node.nodeValue, tokens);
+        if (!html.includes('<mark>')) continue;
+        const span = document.createElement('span');
+        span.innerHTML = html.replace(/<mark>/g, '<mark class="hs-mark">');
+        node.replaceWith(...span.childNodes);
+      }
+    }
 
     function openWelcome() {
       document.getElementById('chkHideWelcome').checked = localStorage.getItem(WELCOME_KEY) === '1';
@@ -5504,8 +5709,13 @@
       updateTransitToolbarControls();
       // Transit is not one of data.divisional_charts — it's the currently
       // configured chart from the Transits popover (module-scope transitData/
-      // transitAnalysis), and unlike every other entry here it shows degrees.
+      // transitAnalysis). Transit and D1 show degrees (D1 since 2026-12-09,
+      // drawn the same way from the natal analysis); the other D-charts don't.
       if (chartType === 'Transit') { renderD9TransitChart(); return; }
+      if (chartType === 'D1' && data && data.lagna && an) {
+        renderD9DegreeChart(data.lagna.rashi, data.lagna.degree_in_rashi, an);
+        return;
+      }
       if (!data.divisional_charts) { d9Area.style.display = 'none'; return; }
       const d9 = data.divisional_charts.find(c => c.chart_type === chartType);
       if (!d9 || !d9.lagna || !d9.grahas) { d9Area.style.display = 'none'; return; }
@@ -5580,17 +5790,19 @@
       syncDashaPanelHeight();
     }
     // Renders the currently-configured transit (see fetchAndRenderTransit)
-    // into the Divisional Chart panel, WITH degrees — the one entry in the
-    // divChartSelect list that shows them; every D-chart above stays
-    // abbreviation-only. Mirrors renderTransitsView's degree layout.
+    // into the Divisional Chart panel, WITH degrees, on the natal houses.
     function renderD9TransitChart() {
+      if (!lastData || !transitData || !transitAnalysis) { document.getElementById('d9Area').style.display = 'none'; return; }
+      renderD9DegreeChart(lastData.lagna.rashi, lastData.lagna.degree_in_rashi, transitAnalysis);
+    }
+    // The Divisional Chart panel's degree layout (Transit and D1): one planet
+    // per line with its degrees, sorted by degree within each house, colours
+    // from the decorated analysis `an` -- mirrors renderTransitsView. `lr` is
+    // the lagna sign that fixes the houses, `mepDeg` the lagna's degrees.
+    function renderD9DegreeChart(lr, mepDeg, an) {
       const d9Area = document.getElementById('d9Area');
       const d9Svg  = document.getElementById('d9Chart');
       const sel = document.getElementById('divChartSelect');
-      if (!lastData || !transitData || !transitAnalysis) { d9Area.style.display = 'none'; return; }
-      const an = transitAnalysis;
-      const lr = lastData.lagna.rashi;
-      const mepDeg = lastData.lagna.degree_in_rashi;
 
       d9Svg.innerHTML = '';
       const _td9 = getTheme();
@@ -7803,9 +8015,9 @@
       document.getElementById('mProgress').textContent = 'Stopping…';
     }
 
-    // Init draggable on all dialogs
-    ['dlgNew','dlgOpen','dlgAtlasNew','dlgAtlasLocations','dlgAnalysis','dlgBuild','dlgMuhurta','dlgAbout','dlgWelcome','dlgHelpViews','dlgHelpMuhurta','dlgHelpCalc','dlgHelpData','dlgHelpAnalysis','dlgHelpCustomLoc','dlgHelpTransitControl','dlgHelpReportErrors','dlgHelpTweaks','dlgTweaks','dlgMuhurtaEval','dlgNotRecommended','dlgTransits','dlgEphemeris'].forEach(id =>
-      makeDraggable(document.getElementById(id)));
+    // Every dialog with a title bar can be dragged by it (makeDraggable skips
+    // ones without). Was a hand-kept list, which new dialogs kept missing.
+    document.querySelectorAll('dialog').forEach(makeDraggable);
 
     // ═══════════════════════════════════════════════════
     // Test Chart Builder
