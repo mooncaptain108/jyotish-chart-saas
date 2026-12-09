@@ -13,4 +13,4 @@
 https://github.com/mooncaptain108/jyotish-chart-saas
 
 ### Supporting Notes and Thoughts
-https://github.com/mooncaptain108/JoytishQuerySupport
+https://github.com/mooncaptain108/JyotishQuerySupport
