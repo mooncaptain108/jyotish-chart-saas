@@ -1444,12 +1444,13 @@
     <div class="dlg-body" style="max-height:60vh;overflow-y:auto;padding-bottom:0;">
       <!-- Full-text search: name/date/time/location, matched as substrings
            (not prefix-only like typing into a <select> jumps to an option) --
-           see searchChartText() for how. The plain scrollable list below
+           see searchCharts() for how. The plain scrollable list below
            stays the default way to browse/open a chart; search only narrows
            what's shown in it, on demand (Search button or Enter), not live
            on every keystroke. -->
       <div class="chart-search-row">
         <input type="text" id="chartSearchBox" placeholder="Search name, date, time, location…"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                onkeydown="if (event.key === 'Enter') { event.preventDefault(); searchCharts(); }">
         <button class="btn-sec" onclick="searchCharts()">Search</button>
         <button class="btn-sec" id="chartSearchClearBtn" style="display:none" onclick="clearChartSearch()">Clear</button>
@@ -3905,26 +3906,64 @@
       wrap.innerHTML = html + '</tbody></table>';
     }
 
-    // Full-text search over the saved charts: the query is split into
-    // whitespace-separated tokens, and a chart matches only if EVERY token
-    // appears somewhere in its combined name/date/time/location text --
-    // each token a plain substring match, not anchored to the start of a
-    // field. That's deliberately more than a first-letters/prefix filter
-    // (what typing into a plain <select> gives you for free): "john 1990"
-    // matches a chart named "John Smith" born in 1990 regardless of which
-    // field each word is in or where in that field it falls. Triggered by
-    // the Search button or Enter in the box -- not live on every keystroke,
-    // per the user's own spec ("type text and click search").
+    // Search text folding, shared by both sides of a Chart Library search:
+    // lower case, accents and other combining marks dropped (é → e, Arabic
+    // hamza/harakat), zero-width characters and tatweel removed, the
+    // Arabic/Urdu letter variants that look alike but are different code
+    // points (ي ى / ی, ك / ک, ه ة ۃ ە / ہ) made one, and every run of
+    // punctuation or spaces turned into a single space (vowel signs of
+    // Devanagari and similar scripts are kept, they're part of the word) -- so "M.Ali",
+    // "m ali" and "M  Ali" all compare equal, and a phone keyboard's
+    // different yeh or kaf still finds a name typed on a PC.
+    function foldSearchText(v) {
+      return String(v == null ? '' : v)
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]/g, '')
+        .replace(/[\u00ad\u0640\u200b-\u200f\u2060\ufeff]/g, '')
+        .toLowerCase()
+        .replace(/[\u064a\u0649]/g, '\u06cc')
+        .replace(/\u0643/g, '\u06a9')
+        .replace(/[\u0647\u0629\u06c3\u06d5]/g, '\u06c1')
+        .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
+        .trim();
+    }
+
+    // Full-text search over the saved charts (end-user request, refined
+    // after a 4,000-chart library): the folded query is split into words,
+    // and a chart matches only if EVERY word appears somewhere in its folded
+    // name/date/time/location -- any order, any field, anywhere in a word.
+    // Results are RANKED, best first, so a short or common word can't bury
+    // the chart you mean under hundreds of incidental matches:
+    //   0  the name starts with what was typed ("ali kh" → "Ali Khan …")
+    //   1  every word typed starts a word of the name, in any order
+    //   2  every word typed is inside the name somewhere
+    //   3-5  some words were only found in the date/time/location: those
+    //        where another word starts a word of the name first (3), then
+    //        those with another word inside the name (4), then the rest (5)
+    //        -- "pakistan karachi" puts the chart NAMED Pakistan, born in
+    //        Karachi, above the 140 others merely born in Karachi, Pakistan
+    // and alphabetically by name within each rank. Triggered by the Search
+    // button or Enter -- not live on every keystroke, per the user's spec.
     function searchCharts() {
-      const q = (document.getElementById('chartSearchBox').value || '').trim();
+      const q = foldSearchText(document.getElementById('chartSearchBox').value);
       if (!q) { clearChartSearch(); return; }
-      const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
-      const matches = getCharts().filter(c => {
+      const tokens = q.split(' ');
+      const ranked = [];
+      for (const c of getCharts()) {
         const loc = c.locationName || (c.lat + ', ' + c.lon);
-        const hay = `${c.name} ${c.date} ${c.time} ${loc}`.toLowerCase();
-        return tokens.every(t => hay.includes(t));
-      });
-      renderChartRows(matches, true);
+        const name = foldSearchText(c.name);
+        const hay = name + ' ' + foldSearchText(`${c.date} ${c.time} ${loc}`);
+        if (!tokens.every(t => hay.includes(t))) continue;
+        const words = name.split(' ');
+        const rank = name.startsWith(q) ? 0
+                   : tokens.every(t => words.some(w => w.startsWith(t))) ? 1
+                   : tokens.every(t => name.includes(t)) ? 2
+                   : tokens.some(t => words.some(w => w.startsWith(t))) ? 3
+                   : tokens.some(t => name.includes(t)) ? 4 : 5;
+        ranked.push({ c, rank, name });
+      }
+      ranked.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+      renderChartRows(ranked.map(r => r.c), true);
     }
 
     function clearChartSearch() {
