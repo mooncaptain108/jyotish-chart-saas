@@ -1,7 +1,7 @@
 # Jyotish Query
 ## Data Storage
 
-Jyotish Query starts with no data stored. At the very least you will have to enter in one location. From there click New to enter data to render a chart. Or choose Tools &gt; Muhurta to search for auspicious elective times.
+Jyotish Query starts with no data stored. At the very least you will have to enter in one location. From there click New to enter data to render a chart. Or choose Tools &gt; Muhurta Search (Automated) to search for auspicious elective times.
 
 All the data that is entered into Jyotish Query is stored locally in the browser cache. All the data generated in the Muhurta interface is also stored locally. As long as the cache is not cleared the data will be accessible.
 
