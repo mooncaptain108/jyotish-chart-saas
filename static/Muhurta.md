@@ -26,7 +26,7 @@ There are a lot of filters that allow the user to reduce or increase the strict 
 
 ## Muhurta
 
-1. For each date, time, location the application shows the Lagna, Navamsa, Rasi data, and the Vimsottari Dashas.
+1. For each date, time, location the application shows the Lagna, Navamsa, Rashi Data, and the Vimsottari Dashas.
 2. The Muhurta search dialog accepts location, start date and time, number of days to search into the future, which rising signs to explore.
 3. The baked in screening rules are:
 
@@ -60,5 +60,5 @@ There are a lot of filters that allow the user to reduce or increase the strict 
       - No afflictions to Lagna lord, its MT sign, or its house of occupation. This is modifiable so everyone can see that it is a bad idea.
       - Four or more strong planets. Not counting Rahu or Ketu but could include Mercury and the Moon if either is Malefic. 
       - Seven or more strong houses.    
-1. The results are displayed in a list and any result can be displayed in a chart - which includes Lagna, Navamsa, Vimsottari Dashas, Rasi list - with Nakshatras.
+1. The results are displayed in a list and any result can be displayed in a chart - which includes Lagna, Navamsa, Vimsottari Dashas, Rashi Data - with Nakshatras.
 2. A report can be saved locally.
