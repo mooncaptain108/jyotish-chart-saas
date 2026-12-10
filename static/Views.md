@@ -11,7 +11,7 @@ The **Chart | Transits | Both** switch in the toolbar (or under the main chart &
 
 Once a Transits or Chart & Transits view is on screen (or the Divisional panel is set to Transit), a control bar appears directly below the chart (or above it, or under Dasha Periods &mdash; see Settings &gt; Interface Tweaks &gt; Transit Control Position): **Now**, the transit **date and time** (shown, not typed), the **unit** buttons (**Sec / Min / Hour / Day / Month / Year**), and a **slider** and **&#9664; &#9654;** arrows that move the transit forward or back by that unit, and underneath it a **search** for saved locations and the transit **location** list. The transit date/time/location carries over from whatever was last set (or defaults to now and the chart's own location the first time). See the Transit Control help topic for details.
 
-### Chart Editor (Tools &gt; Edit Current Chart)
+### Chart Editor (Tools &gt; Edit Current Chart (Rectify))
 
 Changes the date, time and place of the chart on screen while you watch every panel &mdash; chart, divisional chart, Rashi Data, Dasha Periods and the Analysis popover &mdash; follow along. Useful for rectifying a birth time, or fine-tuning a Muhurta.
 
@@ -24,6 +24,6 @@ Changes the date, time and place of the chart on screen while you watch every pa
 
 Draws the chart of this moment &mdash; the moment the question is asked &mdash; at your **Prashna Location**, chosen once in **Settings &gt; Prashna Location** from your saved locations. The time is the current time at that place, whatever time zone your phone or computer is set to.
 
-- The chart is titled *Prashna* and is not saved. To keep it, open **Tools &gt; Edit Current Chart** and use **Save as…** (you can also adjust the time or place there first).
+- The chart is titled *Prashna* and is not saved. To keep it, open **Tools &gt; Edit Current Chart (Rectify)** and use **Save as…** (you can also adjust the time or place there first).
 - If no Prashna Location is set, or it has been removed from the Atlas, Settings opens so you can pick one. Renaming the location in the Atlas keeps it as your Prashna Location.
 

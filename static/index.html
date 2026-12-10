@@ -830,7 +830,7 @@
         <li><button id="muhurtaBtn" onclick="openMuhurtaDialog(); closeToolsMenu();" title="Add a location in the Atlas first" disabled>Muhurta Search (Automated)</button></li>
         <li><button id="menuBuildMuhurta" onclick="openBuildMuhurta(); closeToolsMenu();" title="Add a location in the Atlas first" disabled>Muhurta Build (Manual)</button></li>
         <li><hr></li>
-        <li><button id="menuEditor" onclick="openEditor(); closeToolsMenu();" title="Load a chart first" disabled>Edit Current Chart</button></li>
+        <li><button id="menuEditor" onclick="openEditor(); closeToolsMenu();" title="Load a chart first" disabled>Edit Current Chart (Rectify)</button></li>
         <li><button id="ephemerisBtn" onclick="openEphemerisDialog(); closeToolsMenu();" title="Load a chart first" disabled>Ephemeris Report</button></li>
       </ul>
     </div>
@@ -886,7 +886,7 @@
          The ◀ ▶ arrows step one unit at a time, for touch screens where the
          slider is hard to control. -->
     <div id="transitBar">
-      <!-- Chart Editor (Tools > Edit Current Chart / Muhurta Build): while it is open this
+      <!-- Chart Editor (Tools > Edit Current Chart (Rectify) / Muhurta Build): while it is open this
            bar's controls drive the chart's own date/time/place instead of the
            transit; this row adds the title and Save / Save as / Close. -->
       <div class="tr-edit-head">
@@ -2956,7 +2956,7 @@
       document.getElementById('chartsMenu').classList.remove('open');
     }
 
-    // Tools dropdown menu (Muhurta Search / Build, Edit Current Chart, Ephemeris Report)
+    // Tools dropdown menu (Muhurta Search / Build, Edit Current Chart (Rectify), Ephemeris Report)
     function toggleToolsMenu(e) { toggleToolbarMenu(e, 'toolsMenu'); }
     function closeToolsMenu() {
       document.getElementById('toolsMenu').classList.remove('open');
@@ -3623,7 +3623,7 @@
     }
 
     // ═══════════════════════════════════════════════════
-    // Chart Editor (Tools > Edit Current Chart, Tools > Muhurta Build) -- 2026-12-07
+    // Chart Editor (Tools > Edit Current Chart (Rectify), Tools > Muhurta Build) -- 2026-12-07
     // ═══════════════════════════════════════════════════
     // Edits the chart on screen in place (Chart view only): the transit
     // control bar switches to driving the chart's own date/time/place, every
@@ -3680,7 +3680,7 @@
 
     // ── Prashna (toolbar button; was Charts > Prashna, 2026-12-09) ──
     // A chart of this very moment at Settings > Prashna Location. Unsaved,
-    // like a Muhurta result: Tools > Edit Current Chart can adjust it, Save as keeps it.
+    // like a Muhurta result: Tools > Edit Current Chart (Rectify) can adjust it, Save as keeps it.
     const PRASHNA_LOC_KEY = 'jyotish_prashna_loc';
     function prashnaLoc() { return localStorage.getItem(PRASHNA_LOC_KEY) || ''; }
     function fillPrashnaLocSelect() {
