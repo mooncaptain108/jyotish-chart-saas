@@ -1,7 +1,7 @@
 # Jyotish Query
 ## Views
 
-The **Chart | Transits | Both** switch in the toolbar (shown once a chart is loaded) changes what the main chart wheel is showing; the current view is highlighted in gold. One click or tap switches views.
+The **Chart | Transits | Both** switch in the toolbar (or under the main chart &mdash; Settings &gt; Interface Tweaks &gt; View Switch Position; shown once a chart is loaded) changes what the main chart wheel is showing; the current view is highlighted in gold. One click or tap switches views.
 
 - **Chart** — the natal chart. This is the default view when a chart is loaded.
 - **Transits** — replaces the natal planet positions on the wheel with the transit planets, using the same ascendant/houses as the natal chart. Planet speeds are shown, and the strength/affliction Analysis can be run against the transit positions.

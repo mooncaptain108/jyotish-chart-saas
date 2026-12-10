@@ -34,4 +34,7 @@ Don't like how something looks? Small text, faint lines or the colours hard to r
 **Transit Control Position**
 - Where the transit controls (and the Chart Editor) sit: **Above Transit Chart**, **Below Transit Chart** (the default), or **Below Dasha Periods Chart**, where they stack in the Dasha Periods panel &mdash; handy on a phone.
 
+**View Switch Position**
+- Where the **Chart | Transits | Both** switch sits: **On the Menu Bar** (the default) or **Below the Main Chart**, centred under the chart inside its frame, with a gold edge so it is easy to find. The chart stays the same size; the switch scales with it.
+
 The light or dark theme itself is the sun / moon button on the toolbar, next to the gear: the sun switches to the light theme, the moon back to dark.

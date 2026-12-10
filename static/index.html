@@ -208,7 +208,15 @@
        case, so an inner vertical scrollbar is a rare fallback, not the usual
        path; the page's own vertical scroll is unaffected either way.) */
     #mainRow { display:flex; flex:1; overflow:auto; align-items:flex-start; padding:2px 1.5rem 1rem 2px; gap:0; justify-content:flex-start; -webkit-overflow-scrolling:touch; }
-    #chartArea { flex:0 0 auto; min-width:0; }
+    #chartArea { flex:0 0 auto; min-width:0; position:relative; }
+    /* Interface Tweaks > View Switch Position = Below the main chart:
+       placeViewSwitch() moves #viewSwitch into #chartArea and centres it in
+       the chart's own bottom margin (viewBox y 450-475, under the square),
+       scaled to that margin -- absolutely positioned, so the chart and its
+       panel keep their size. A gold ring so it stands out from the chart. */
+    #viewSwitch.vs-below { position:absolute; z-index:5; transform-origin:center center; white-space:nowrap;
+                           border-color:#c9a84c99; box-shadow:0 2px 10px rgba(0,0,0,0.55); }
+    body.light #viewSwitch.vs-below { border-color:#a09060; box-shadow:0 2px 8px rgba(80,60,20,0.25); }
     #dashaPanel { width:calc(min(8.8vw,8.8vh) + 200px); flex-shrink:0; align-self:flex-start; display:none; flex-direction:column; background:#141428; margin-left:0.4rem; padding:0 min(4.4vw,4.4vh) min(4.4vw,4.4vh); }
     #dashaShadowTitle { color:#906030; font-family:monospace; font-size:min(1.76vw,1.76vh); display:flex; align-items:center; justify-content:center; height:min(4.4vw,4.4vh); flex-shrink:0; } /* normal weight like #rashiTitle; Panel labels bold bolds both */
     #dashaInner { border:1px solid #7a5a20; border-radius:4px; display:flex; flex-direction:column; flex:1; min-height:0; background:#182038; }
@@ -598,18 +606,21 @@
     body.light .tw-mode input:checked { background:#d0b070; }
     body.light .tw-mode:not(:has(input:checked)) .tw-opt-text, body.light .tw-mode:has(input:checked) .tw-opt-glyph { color:#7a5808; }
     body.tw-menu-bold .toolbar .tb-btn, body.tw-menu-bold .toolbar .tb-select,
+    body.tw-menu-bold #viewSwitch .tb-btn,
     body.tw-menu-bold .tb-menu li button { font-weight:600; color:#ffffff; }
     body.light.tw-menu-bold .toolbar .tb-btn, body.light.tw-menu-bold .toolbar .tb-select,
+    body.light.tw-menu-bold #viewSwitch .tb-btn,
     body.light.tw-menu-bold .tb-menu li button { color:#1a1a2e; }
-    /* ...but the view switch's current view keeps its gold */
-    body.tw-menu-bold .toolbar .view-switch .tb-btn.on { color:#c9a84c; }
+    /* ...but the view switch's current view keeps its gold (on the menu bar
+       or below the chart) */
+    body.tw-menu-bold #viewSwitch .tb-btn.on { color:#c9a84c; }
     /* Bold labels are wider: the title shortens to "JQ" so the toolbar still
        fits one row at 980 px, the width phones lay this page out at (no
        viewport meta; iPhone and Android alike). Measured 2026-12-10. */
     .toolbar .app-title .t-short { display:none; }
     body.tw-menu-bold .toolbar .app-title .t-full { display:none; }
     body.tw-menu-bold .toolbar .app-title .t-short { display:inline; }
-    body.light.tw-menu-bold .toolbar .view-switch .tb-btn.on { color:#7a5808; }
+    body.light.tw-menu-bold #viewSwitch .tb-btn.on { color:#7a5808; }
     body.tw-panel-white #dashaShadowTitle, body.tw-panel-white #rashiTitle { color:#ffffff; }
     body.light.tw-panel-white #dashaShadowTitle, body.light.tw-panel-white #rashiTitle { color:#1a1a2e; }
     /* ...and, in Dasha Periods, the Now/Top buttons (bold, same size).
@@ -1064,6 +1075,15 @@
           <option value="above">Above Transit Chart</option>
           <option value="below">Below Transit Chart</option>
           <option value="dasha">Below Dasha Periods Chart</option>
+        </select>
+      </div>
+      <!-- 2026-12-10: the Chart | Transits | Both switch on the menu bar (as
+           before) or under the main chart, inside its frame. -->
+      <div class="tw-group">
+        <span class="tw-group-title">View Switch Position</span>
+        <select id="selViewSwitchPos" aria-label="View Switch Position">
+          <option value="menubar">On the Menu Bar</option>
+          <option value="below">Below the Main Chart</option>
         </select>
       </div>
     </div>
@@ -2548,6 +2568,10 @@
       localStorage.setItem(TRANSIT_BAR_POS_KEY, this.value);
       placeTransitBar();
     });
+    document.getElementById('selViewSwitchPos').addEventListener('change', function() {
+      localStorage.setItem(VIEW_SWITCH_POS_KEY, this.value);
+      placeViewSwitch();
+    });
     document.getElementById('chkShowWelcome').addEventListener('change', function() {
       localStorage.setItem('jyotish_hide_welcome', this.checked ? '0' : '1');
       // keep in-dialog checkbox in sync
@@ -2642,6 +2666,7 @@
       document.getElementById('chkGlyphs').checked = glyphsOn();
       document.getElementById('chkSignGlyphs').checked = signGlyphsOn();
       document.getElementById('selTransitBarPos').value = transitBarPos();
+      document.getElementById('selViewSwitchPos').value = viewSwitchPos();
       document.getElementById('dlgTweaks').showModal();
     }
 
@@ -2945,6 +2970,47 @@
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      placeViewSwitch();
+    }
+
+    // Interface Tweaks > View Switch Position: 'menubar' (default) | 'below'.
+    // 'below' puts the switch in #chartArea, centred in the margin under the
+    // chart square (viewBox x 250, y 450-475), mapped to the page with the
+    // SVG's own transform so it follows the chart's size and position (the
+    // Transit Control above the wheel shifts it, the window resizes it). It
+    // is scaled to fit that margin (at most 1.2x), never enlarging the chart.
+    const VIEW_SWITCH_POS_KEY = 'jyotish_view_switch_pos';
+    function viewSwitchPos() {
+      return localStorage.getItem(VIEW_SWITCH_POS_KEY) === 'below' ? 'below' : 'menubar';
+    }
+    function placeViewSwitch() {
+      const vs = document.getElementById('viewSwitch');
+      const area = document.getElementById('chartArea');
+      const svg = document.getElementById('chart');
+      if (!vs || !area || !svg) return;
+      if (viewSwitchPos() !== 'below') {
+        const atlas = document.getElementById('atlasDropdown');
+        if (vs.previousElementSibling !== atlas) atlas.after(vs);
+        vs.classList.remove('vs-below');
+        vs.style.left = vs.style.top = vs.style.transform = '';
+        return;
+      }
+      if (vs.parentElement !== area) area.appendChild(vs);
+      vs.classList.add('vs-below');
+      const m = svg.getScreenCTM();
+      if (!m || getComputedStyle(svg).display === 'none' || vs.style.display === 'none') return;
+      const X = 250, Y = 462.5, MARGIN = 25;              // under the square (50..450)
+      const ar = area.getBoundingClientRect();
+      vs.style.transform = 'none';
+      const h = vs.offsetHeight || 28;
+      const scale = Math.max(0.5, Math.min(1.2, (MARGIN * m.d * 0.85) / h));
+      vs.style.left = (m.a * X + m.c * Y + m.e - ar.left) + 'px';
+      vs.style.top  = (m.b * X + m.d * Y + m.f - ar.top) + 'px';
+      vs.style.transform = 'translate(-50%, -50%) scale(' + scale.toFixed(3) + ')';
+    }
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => { if (viewSwitchPos() === 'below') placeViewSwitch(); })
+        .observe(document.getElementById('chart'));
     }
 
     // Atlas dropdown menu
@@ -6056,7 +6122,7 @@
     let _alignResizeTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(_alignResizeTimer);
-      _alignResizeTimer = setTimeout(() => { alignRashiBoxToChart(); syncDashaPanelHeight(); }, 150);
+      _alignResizeTimer = setTimeout(() => { alignRashiBoxToChart(); syncDashaPanelHeight(); placeViewSwitch(); }, 150);
     });
 
     // ═══════════════════════════════════════════════════
@@ -7027,6 +7093,7 @@
       bar.classList.toggle('tr-stacked', pos === 'dasha');
       alignRashiBoxToChart();
       syncDashaPanelHeight(); // the panel's height depends on whether the bar is inside it
+      placeViewSwitch();      // 'above' moves the wheel, and the switch with it
     }
 
     function updateTransitToolbarControls() {
@@ -8597,8 +8664,10 @@
       dr.innerHTML = light ? THEME_ICON_MOON : THEME_ICON_SUN;
       dr.title = tip; dr.setAttribute('aria-label', tip);
       localStorage.setItem(DR_KEY, light ? '1' : '0');
-      // Re-render charts with new palette
-      if (lastData) renderChart(lastData, currentMuhurtaIdx >= 0);
+      // Re-render charts with new palette -- every view, not just the natal
+      // wheel: renderChart alone drew the birth chart even in Transits / Both,
+      // leaving the switch showing a view that wasn't on screen.
+      repaintAllViews();
     }
 
     function toggleDarkReader() {
