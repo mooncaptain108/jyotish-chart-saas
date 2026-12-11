@@ -663,6 +663,11 @@
        lived tweak that greened the unselected tab labels -- a misread request.) */
     body.tw-ct-hdr-green #analysisContent .an-section-head.an-cross-head { color:#70c070; }
     body.light.tw-ct-hdr-green #analysisContent .an-section-head.an-cross-head { color:#206020; }
+    /* View Switch > Green labels (end-user request 2026-12-11): the views
+       not selected turn the same green as the section headers above; the
+       selected one keeps its gold. On the menu bar or below the chart. */
+    body.tw-vs-green #viewSwitch .tb-btn:not(.on) { color:#70c070; }
+    body.light.tw-vs-green #viewSwitch .tb-btn:not(.on) { color:#206020; }
     /* Rashi Data degree/sign/nakshatra columns and Sunrise line: their colour
        is an inline style (planetDim), so the override needs !important. Sign
        glyphs inherit it (currentColor). */
@@ -1104,11 +1109,12 @@
       <!-- 2026-12-10: the Chart | Transits | Both switch on the menu bar (as
            before) or under the main chart, inside its frame. -->
       <div class="tw-group">
-        <span class="tw-group-title">View Switch Position</span>
+        <span class="tw-group-title">View Switch</span>
         <select id="selViewSwitchPos" aria-label="View Switch Position">
           <option value="menubar">On the Menu Bar</option>
           <option value="below">Below the Main Chart</option>
         </select>
+        <label class="stg-check"><input type="checkbox" id="chkTwVsGreen"> Green labels</label>
       </div>
     </div>
   </dialog>
@@ -2673,6 +2679,7 @@
       { chk: 'chkTwAnalysisPlain', key: 'jyotish_tw_analysis_plain', cls: 'tw-analysis-plain' },
       { chk: 'chkTwAnalysisBold',  key: 'jyotish_tw_analysis_bold',  cls: 'tw-analysis-bold' },
       { chk: 'chkTwCtHdrGreen',    key: 'jyotish_tw_ct_hdr_green',    cls: 'tw-ct-hdr-green' },
+      { chk: 'chkTwVsGreen',       key: 'jyotish_tw_vs_green',        cls: 'tw-vs-green' },
       { chk: 'chkTwPanelWhite', key: 'jyotish_tw_panel_white', cls: 'tw-panel-white', repaint: true },
       { chk: 'chkTwPanelBold',  key: 'jyotish_tw_panel_bold',  cls: 'tw-panel-bold' },
       { chk: 'chkTwDashaDateWhite', key: 'jyotish_tw_dasha_date_white', cls: 'tw-dasha-date-white' },
