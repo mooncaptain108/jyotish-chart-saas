@@ -1,5 +1,6 @@
 ## Vedic Jyotish Query
 Uses the Vedic Jyotish Chart API - visit this link to see the API (https://github.com/rsaisankalp/vedic-jyotish-api)
+<img width="3316" height="1827" alt="image" src="https://github.com/user-attachments/assets/023f3d6e-d05f-42a9-974b-4583770a57d7" />
 
 Internals 
 - Swiss Ephemeris.
