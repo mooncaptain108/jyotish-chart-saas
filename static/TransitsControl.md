@@ -2,7 +2,7 @@
 ### Transits Control
 1. When a chart is created or an existing chart is selected the transit data is set automatically to the current time/date and the location of the loaded chart. 
 2. For example when an existing chart is selected the time/date and location are set and, without selecting a transit view, a transit chart is available from the Divisional chart drop down list. Select the transit view to see the planetary speeds on the chart. The transit analysis is on the Analysis popover's Transits and Chart & Transits tabs, from any view.
-3. Whenever a transit is on screen a control bar appears directly below the chart, in two lines (Settings &gt; Interface Tweaks &gt; **Transit Control Position** can move it above the chart instead, or to the bottom of the Dasha Periods panel, where the controls stack one per line):
+3. Whenever a transit is on screen a control bar appears directly below the chart, in two lines (Settings &gt; Interface Tweaks &gt; **Transit Control Position** can move it above the chart instead, to the bottom of the Dasha Periods panel, where the controls stack one per line, or into a **floating** popover you can drag anywhere &mdash; there the rows are Now, date/time and units; slider and arrows; location search; location list):
    - **Now** &mdash; jump the transit back to the current date and time.
    - The transit **date and time**, shown read-only. To type an exact moment use the Transits Control dialog; the bar moves it with the controls below.
    - **Sec / Min / Hour / Day / Month / Year** &mdash; the unit the slider and the arrows move by, all in view; the one in use is highlighted (Day is the default). Under Dasha Periods they take two rows of three.

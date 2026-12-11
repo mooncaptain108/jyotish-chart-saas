@@ -189,6 +189,25 @@
     #transitBar.tr-stacked #trSlider { flex:none; width:100%; margin:0; }
     #transitBar.tr-stacked .tr-scrub, #transitBar.tr-stacked .tr-slide { flex:none; flex-direction:column; align-items:stretch; }
     #transitBar.tr-stacked .tr-steps .tb-btn { flex:1; }
+    /* Floating (Interface Tweaks > Transit Control Position): the bar moves
+       into #dlgTransitFloat, a non-modal popover dragged by its header
+       (makeDraggable). Four rows: Now, moment, units / slider, arrows /
+       location search / location list -- .tr-scrub's two parts become
+       siblings in row 1, and .tr-slide takes a row of its own. */
+    #dlgTransitFloat { position:fixed; margin:0; min-width:0; width:max-content; max-width:calc(100vw - 1rem); z-index:60; }
+    #dlgTransitFloat .dlg-header { padding:0.35rem 0.75rem; }
+    #dlgTransitFloat .dlg-body { padding:0.5rem 0.75rem 0.6rem; }
+    #dlgTransitFloat #transitBar { width:auto; min-width:0; padding:0; }
+    #dlgTransitFloat #transitBar.tr-editing { padding:0.4rem 0.3rem 0.4rem 0.6rem; }
+    #transitBar.tr-float .tr-row { flex-wrap:wrap; }
+    #transitBar.tr-float .tr-scrub { display:contents; }
+    #transitBar.tr-float .tr-slide { flex:1 0 100%; }
+    #transitBar.tr-float .tr-ls { flex:1 0 100%; max-width:none; }
+    #transitBar.tr-float #trLoc { flex:1 0 100%; max-width:none; }
+    /* Only row 1 (Now, moment, units) sets the popover's width: the slider,
+       search and list rows take whatever that gives them, so a long saved
+       location name can't stretch it. */
+    #transitBar.tr-float .tr-slide, #transitBar.tr-float .tr-row:has(.tr-ls), #transitBar.tr-float .tr-row:has(#trLoc) { contain:inline-size; }
     #chart { display:block; width:min(88vw,88vh); height:auto; }
 
     /* ── Main row (chart + dasha panel) ── */
@@ -217,6 +236,10 @@
     #viewSwitch.vs-below { position:absolute; z-index:5; transform-origin:center center; white-space:nowrap;
                            border-color:#c9a84c99; box-shadow:0 2px 10px rgba(0,0,0,0.55); }
     body.light #viewSwitch.vs-below { border-color:#a09060; box-shadow:0 2px 8px rgba(80,60,20,0.25); }
+    /* Wider, more spaced-out buttons below the chart, for fingers on a phone
+       (end-user request 2026-12-11); there is ample width under the square. */
+    #viewSwitch.vs-below { gap:0.8rem; padding:3px 5px; }
+    #viewSwitch.vs-below .tb-btn { padding:0.25rem 1rem; }
     #dashaPanel { width:calc(min(8.8vw,8.8vh) + 200px); flex-shrink:0; align-self:flex-start; display:none; flex-direction:column; background:#141428; margin-left:0.4rem; padding:0 min(4.4vw,4.4vh) min(4.4vw,4.4vh); }
     #dashaShadowTitle { color:#906030; font-family:monospace; font-size:min(1.76vw,1.76vh); display:flex; align-items:center; justify-content:center; height:min(4.4vw,4.4vh); flex-shrink:0; } /* normal weight like #rashiTitle; Panel labels bold bolds both */
     #dashaInner { border:1px solid #7a5a20; border-radius:4px; display:flex; flex-direction:column; flex:1; min-height:0; background:#182038; }
@@ -499,7 +522,7 @@
         pointer-events: none; z-index: 50;
         transition: background 0.2s;
     }
-    body.light:has(dialog[open])::after {
+    body.light:has(dialog[open]:not(#dlgTransitFloat))::after {
         background: rgba(50,25,0,0.38);
     }
     body.light .dlg-header { border-bottom-color: #c0a870; }
@@ -1075,6 +1098,7 @@
           <option value="above">Above Transit Chart</option>
           <option value="below">Below Transit Chart</option>
           <option value="dasha">Below Dasha Periods Chart</option>
+          <option value="float">Floating (movable)</option>
         </select>
       </div>
       <!-- 2026-12-10: the Chart | Transits | Both switch on the menu bar (as
@@ -1358,6 +1382,15 @@
       <button class="btn-primary" id="newSubmitBtn" onclick="newSubmit()">Submit</button>
       <button class="btn-sec" onclick="document.getElementById('dlgNew').close()">Close</button>
     </div>
+  </dialog>
+
+  <!-- ════ Floating Transit Control (Interface Tweaks > Transit Control
+       Position > Floating, 2026-12-11) ════ placeTransitBar() moves
+       #transitBar into the body and opens/closes this (non-modal, so the
+       chart stays usable) whenever the transit controls would show. -->
+  <dialog id="dlgTransitFloat">
+    <div class="dlg-header"><h2 id="trFloatTitle">Transit Control</h2></div>
+    <div class="dlg-body" id="trFloatBody"></div>
   </dialog>
 
   <!-- ════ Transits popover (Transit Views feature) ════ -->
@@ -2157,6 +2190,19 @@
     // ═══════════════════════════════════════════════════
     // Draggable dialogs
     // ═══════════════════════════════════════════════════
+    // Where a dragged popover may go: inside the page's layout viewport
+    // (documentElement.clientWidth/Height), NOT window.innerWidth/Height --
+    // pinch-zoomed iPhone Safari reports only the zoomed-in part there, and
+    // once that was narrower than the popover the old clamp pinned it in
+    // place: it could not be dragged until zoomed back out (end-user report
+    // 2026-12-11). A popover bigger than the area can still slide across it.
+    function clampToPage(el, x, y) {
+      const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      return { x: Math.max(Math.min(0, W - w), Math.min(Math.max(0, W - w), x)),
+               y: Math.max(Math.min(0, H - h), Math.min(Math.max(0, H - h), y)) };
+    }
+
     function makeDraggable(dlg) {
       const header = dlg.querySelector('.dlg-header');
       if (!header) return;
@@ -2186,8 +2232,9 @@
         function onMove(e) {
           const nx = startLeft + e.clientX - startX;
           const ny = startTop  + e.clientY - startY;
-          dlg.style.left = Math.max(0, Math.min(window.innerWidth  - dlg.offsetWidth,  nx)) + 'px';
-          dlg.style.top  = Math.max(0, Math.min(window.innerHeight - dlg.offsetHeight, ny)) + 'px';
+          const p = clampToPage(dlg, nx, ny);
+          dlg.style.left = p.x + 'px';
+          dlg.style.top  = p.y + 'px';
         }
         function onUp() {
           header.removeEventListener('pointermove',   onMove);
@@ -2978,7 +3025,7 @@
     // chart square (viewBox x 250, y 450-475), mapped to the page with the
     // SVG's own transform so it follows the chart's size and position (the
     // Transit Control above the wheel shifts it, the window resizes it). It
-    // is scaled to fit that margin (at most 1.2x), never enlarging the chart.
+    // is scaled to fit that margin (at most 1.4x), never enlarging the chart.
     const VIEW_SWITCH_POS_KEY = 'jyotish_view_switch_pos';
     function viewSwitchPos() {
       return localStorage.getItem(VIEW_SWITCH_POS_KEY) === 'below' ? 'below' : 'menubar';
@@ -3003,7 +3050,7 @@
       const ar = area.getBoundingClientRect();
       vs.style.transform = 'none';
       const h = vs.offsetHeight || 28;
-      const scale = Math.max(0.5, Math.min(1.2, (MARGIN * m.d * 0.85) / h));
+      const scale = Math.max(0.5, Math.min(1.4, (MARGIN * m.d * 0.85) / h));
       vs.style.left = (m.a * X + m.c * Y + m.e - ar.left) + 'px';
       vs.style.top  = (m.b * X + m.d * Y + m.f - ar.top) + 'px';
       vs.style.transform = 'translate(-50%, -50%) scale(' + scale.toFixed(3) + ')';
@@ -7062,11 +7109,11 @@
     // -- either view mode (Transits / Chart & Transits) or the Divisional
     // Chart dropdown's Transit entry -- so the transit can be reset, retimed,
     // relocated, scrubbed or stepped.
-    // Interface Tweaks > Transit Control Position: 'above' | 'below' (default) | 'dasha'.
+    // Interface Tweaks > Transit Control Position: 'above' | 'below' (default) | 'dasha' | 'float'.
     const TRANSIT_BAR_POS_KEY = 'jyotish_transit_bar_pos';
     function transitBarPos() {
       const v = localStorage.getItem(TRANSIT_BAR_POS_KEY);
-      return v === 'above' || v === 'dasha' ? v : 'below';
+      return v === 'above' || v === 'dasha' || v === 'float' ? v : 'below';
     }
 
     // Moves #transitBar to the chosen spot. 'dasha' falls back to 'below'
@@ -7082,7 +7129,20 @@
       if (!bar || !chartArea || !chart || !dasha) return;
       let pos = transitBarPos();
       if (pos === 'dasha' && getComputedStyle(dasha).display === 'none') pos = 'below';
-      if (pos === 'above') {
+      const fl = document.getElementById('dlgTransitFloat');
+      bar.classList.toggle('tr-float', pos === 'float');
+      if (pos === 'float') {
+        const body = document.getElementById('trFloatBody');
+        if (bar.parentElement !== body) body.appendChild(bar);
+        document.getElementById('trFloatTitle').textContent = ED.active ? 'Chart Editor' : 'Transit Control';
+        if (bar.style.display === 'block') { if (!fl.open) openTransitFloat(); }
+        else if (fl.open) closeTransitFloat();
+      } else {
+        if (fl.open) closeTransitFloat();
+      }
+      if (pos === 'float') {
+        // nothing to place in the page flow
+      } else if (pos === 'above') {
         if (chart.previousElementSibling !== bar) chartArea.insertBefore(bar, chart);
       } else if (pos === 'dasha') {
         if (bar.parentElement !== dasha) dasha.appendChild(bar);
@@ -7095,6 +7155,39 @@
       syncDashaPanelHeight(); // the panel's height depends on whether the bar is inside it
       placeViewSwitch();      // 'above' moves the wheel, and the switch with it
     }
+
+    // Floating Transit Control: opens where it was last left (saved on each
+    // drag), else over the lower left of the main chart; always kept inside
+    // the window. makeDraggable resets the position on close, so it is put
+    // back explicitly here on every open.
+    const TRANSIT_FLOAT_XY_KEY = 'jyotish_transit_float_xy';
+    function openTransitFloat() {
+      const fl = document.getElementById('dlgTransitFloat');
+      fl.show();
+      let xy = null;
+      try { xy = JSON.parse(localStorage.getItem(TRANSIT_FLOAT_XY_KEY) || 'null'); } catch { xy = null; }
+      if (!xy) {
+        const c = document.getElementById('chart').getBoundingClientRect();
+        xy = { x: Math.max(8, c.left + 12), y: Math.min(document.documentElement.clientHeight, c.bottom) - fl.offsetHeight - 12 };
+      }
+      const p = clampToPage(fl, xy.x, xy.y);
+      fl.style.left = p.x + 'px';
+      fl.style.top  = p.y + 'px';
+    }
+    // A rotation or window resize can leave it outside the page: pull it back in.
+    window.addEventListener('resize', () => {
+      const fl = document.getElementById('dlgTransitFloat');
+      if (!fl.open) return;
+      const r = fl.getBoundingClientRect(), p = clampToPage(fl, r.left, r.top);
+      if (p.x !== r.left || p.y !== r.top) { fl.style.left = p.x + 'px'; fl.style.top = p.y + 'px'; }
+    });
+    function closeTransitFloat() {
+      document.getElementById('dlgTransitFloat').close();
+    }
+    document.querySelector('#dlgTransitFloat .dlg-header').addEventListener('pointerup', () => {
+      const r = document.getElementById('dlgTransitFloat').getBoundingClientRect();
+      localStorage.setItem(TRANSIT_FLOAT_XY_KEY, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+    });
 
     function updateTransitToolbarControls() {
       const bar = document.getElementById('transitBar');
