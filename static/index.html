@@ -668,6 +668,23 @@
        lived tweak that greened the unselected tab labels -- a misread request.) */
     body.tw-ct-hdr-green #analysisContent .an-section-head.an-cross-head { color:#70c070; }
     body.light.tw-ct-hdr-green #analysisContent .an-section-head.an-cross-head { color:#206020; }
+    /* Menus & panels > Black background (end-user request 2026-12-13; dark
+       theme only): menu bar, panels, inner boxes, buttons and fields black;
+       the page behind the panels a dark grey (#2a2a2a) so the gaps between
+       them still read as dividing lines. Highlights keep their colours (the
+       selected view / unit, the current Dasha row, the Chart Editor tint),
+       and so do popovers. The charts' own fills come from getTheme(). */
+    body.tw-black-bg:not(.light) { background:#2a2a2a; }
+    body.tw-black-bg:not(.light) :is(.toolbar, #settingsPanel, #dashaPanel, #dashaInner, #rashiBox, #rashiInner,
+        #viewSwitch, #trUnitSw, #drBtn, .dasha-hdr-btns button, #trLoc, #trLocSearch, #selPrashnaLoc, .stg-btn) { background-color:#000; }
+    body.tw-black-bg:not(.light) #transitBar :is(#trLoc, #trLocSearch) { background-color:#000; }
+    /* ...and every popover a very dark navy (#0a1024, end-user pick from
+       mock-ups 2026-12-13). The Locations list's sticky header paints the
+       popover colour to cover rows scrolling under it, so it follows; the
+       selected Analysis tab takes the old popover blue so it still stands out. */
+    body.tw-black-bg:not(.light) dialog,
+    body.tw-black-bg:not(.light) .atlas-list thead th { background:#0a1024; }
+    body.tw-black-bg:not(.light) .an-tabs button.active { background:#1e2a48; }
     /* View Switch > Green labels (end-user request 2026-12-11): the views
        not selected turn the same green as the section headers above; the
        selected one keeps its gold. On the menu bar or below the chart. */
@@ -1082,6 +1099,7 @@
       </div>
       <div class="tw-group">
         <span class="tw-group-title">Menus &amp; panels</span>
+        <label class="stg-check"><input type="checkbox" id="chkTwBlackBg"> Black background (dark theme)</label>
         <label class="stg-check"><input type="checkbox" id="chkTwMenuBold"> Menu labels bold</label>
         <label class="stg-check"><input type="checkbox" id="chkTwPanelWhite"> Panel labels white</label>
         <label class="stg-check"><input type="checkbox" id="chkTwPanelBold"> Panel labels bold</label>
@@ -2681,6 +2699,7 @@
       { chk: 'chkTwSgWhite',    key: 'jyotish_tw_sg_white',    cls: 'tw-sg-white' },
       { chk: 'chkTwChartTextBold', key: 'jyotish_tw_chart_text_bold', cls: 'tw-chart-text-bold' },
       { chk: 'chkTwMenuBold',   key: 'jyotish_tw_menu_bold',   cls: 'tw-menu-bold' },
+      { chk: 'chkTwBlackBg',    key: 'jyotish_tw_black_bg',    cls: 'tw-black-bg', repaint: true },
       { chk: 'chkTwAnalysisPlain', key: 'jyotish_tw_analysis_plain', cls: 'tw-analysis-plain' },
       { chk: 'chkTwAnalysisBold',  key: 'jyotish_tw_analysis_bold',  cls: 'tw-analysis-bold' },
       { chk: 'chkTwCtHdrGreen',    key: 'jyotish_tw_ct_hdr_green',    cls: 'tw-ct-hdr-green' },
@@ -4498,6 +4517,7 @@
       // dropdown (both read chartTitle) go white, near-black in light theme.
       const panelWhite = document.body.classList.contains('tw-panel-white');
       const panelFg = (dflt) => panelWhite ? (light ? '#1a1a2e' : '#ffffff') : dflt;
+      const blackBg = document.body.classList.contains('tw-black-bg');
       return light ? {
         chartBg:     '#ede8d8',
         houseFill:   '#f8f4e8',
@@ -4512,8 +4532,9 @@
         colorStrong: '#206020',
         planetDim:   '#4a4a60',
       } : {
-        chartBg:     '#141428',
-        houseFill:   '#182038',
+        // Interface Tweaks > Black background: the charts' frame and houses black.
+        chartBg:     blackBg ? '#000000' : '#141428',
+        houseFill:   blackBg ? '#000000' : '#182038',
         houseStroke: '#7a5a20',
         houseNum:    '#906030',
         chartTitle:  panelFg('#906030'),

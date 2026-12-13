@@ -16,6 +16,7 @@ Don't like how something looks? Small text, faint lines or the colours hard to r
 - **Bold**, **White** &mdash; make the house sign numbers or symbols bolder or white.
 
 **Menus &amp; panels**
+- **Black background** &mdash; (dark theme) the menu bar, the panels and the charts black; the page between the panels stays dark grey so the panels still stand apart; every popover (Analysis, Transit Control, Charts, Atlas and the rest) turns a very dark navy. Colours of text, planets and highlights are unchanged.
 - **Menu labels bold** &mdash; bolder toolbar buttons and menu items. The toolbar title shortens to **JQ** to make room, so the toolbar still fits on one line.
 - **Panel labels white**, **Panel labels bold** &mdash; the birth details above the chart, the divisional chart list, the Rashi Data and Dasha Periods titles, and the Dasha Now/Top buttons.
 - **Dasha Periods dates white, planets bold** &mdash; easier-to-read Dasha dates.
