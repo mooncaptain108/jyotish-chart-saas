@@ -89,7 +89,12 @@
     #prashnaBtn { padding-left:0.55rem; padding-right:0.55rem; }
     .tb-select { padding:0.35rem 0.5rem; background:transparent; color:#c0c0d0; border:1px solid #0f3460; border-radius:4px; font-size:0.85rem; cursor:pointer; width:auto; }
     .tb-select:hover { background:#1e2a48; border-color:#1a4a80; }
-    #divChartSelect { padding:0.25rem 0.45rem; font-size:1.0rem; }
+    /* Sized to #d9Label's strip (min(4.58vw,4.58vh) tall): on short screens
+       -- a phone held sideways -- a fixed 1rem / 31 px dropdown spilled over
+       the top of the D9 chart. Text and padding shrink with the strip there;
+       wherever the strip has room (about 680 px of height up) it is unchanged. */
+    #divChartSelect { padding:min(0.25rem, 0.45vw, 0.45vh) 0.45rem; font-size:min(1rem, 2.6vw, 2.6vh);
+                      max-height:100%; box-sizing:border-box; }
     #testsWrapper { display:contents; }
 
     /* ── Chart area ── */
