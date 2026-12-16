@@ -1,6 +1,7 @@
 """Global configuration for the Vedic Jyotish Chart API."""
 
 import swisseph as swe
+import os
 
 # Ayanamsa: Lahiri (Chitrapaksha) — standard in Indian Jyotish
 AYANAMSA = swe.SIDM_LAHIRI_VP285
@@ -16,7 +17,7 @@ SIDEREAL_FLAGS = swe.FLG_SIDEREAL | swe.FLG_SPEED | swe.FLG_SWIEPH
 RAHU_BODY = swe.TRUE_NODE
 
 
-EPHE_PATH = '/home/mooncaptain/jyotish-chart-saas/ephemeris'
+EPHE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ephemeris')
 
 
 def init_swisseph():
